@@ -1,10 +1,17 @@
 /**
- * Minimal Phase-1 form adapter for Foundation Calculator.
- * Full input UI belongs to a later phase — this only exercises the engine.
+ * Foundation calculator form values — all numeric fields stay as editable strings.
+ * Geometry: metres for long spans, millimetres for section / rebar dimensions.
  */
 import {
+	DEFAULT_COLUMN_LONGITUDINAL_BARS,
 	DEFAULT_COLUMN_REINFORCEMENT,
+	DEFAULT_COVER_MM,
+	DEFAULT_REBAR_DIAMETER_MM,
+	DEFAULT_SLAB_LAYERS,
 	DEFAULT_SLAB_REINFORCEMENT,
+	DEFAULT_SPACING_MM,
+	DEFAULT_STIRRUP_DIAMETER_MM,
+	DEFAULT_STRIP_LONGITUDINAL_BARS,
 	DEFAULT_STRIP_REINFORCEMENT,
 	type FoundationCalculationInput,
 	type FoundationTypeId,
@@ -14,71 +21,202 @@ import {
 	type ParseDecimalInputErrorCode,
 } from '@/units/parse-decimal-input'
 
-export type FoundationFormValues = {
+export type StripModeId = 'total-length' | 'rectangular-outer'
+export type ColumnShapeId = 'rectangular' | 'circular'
+export type ReservePresetId = '0' | '5' | '10' | '15' | 'custom'
+export type SlabLayersId = '1' | '2'
+
+export interface FoundationFormValues {
 	foundationType: FoundationTypeId
+	stripMode: StripModeId
 	totalLengthM: string
-	stripWidthM: string
-	stripHeightM: string
+	outerLengthM: string
+	outerWidthM: string
+	stripWidthMm: string
+	stripHeightMm: string
 	slabLengthM: string
 	slabWidthM: string
-	slabThicknessM: string
-	columnWidthM: string
-	columnLengthM: string
-	columnHeightM: string
+	slabThicknessMm: string
+	columnShape: ColumnShapeId
+	columnWidthMm: string
+	columnLengthMm: string
+	columnDiameterMm: string
+	columnHeightMm: string
 	columnQuantity: string
-	reservePercent: string
+	reservePreset: ReservePresetId
+	reserveCustomPercent: string
+	stripLongDiameterMm: string
+	stripLongBarCount: string
+	stripStirrupDiameterMm: string
+	stripStirrupSpacingMm: string
+	stripCoverMm: string
+	slabDiameterMm: string
+	slabSpacingMm: string
+	slabLayers: SlabLayersId
+	slabEdgeCoverMm: string
+	columnLongDiameterMm: string
+	columnLongBars: string
+	columnTieDiameterMm: string
+	columnTieSpacingMm: string
+	columnCoverMm: string
 }
 
-export type FoundationFormFieldKey = Exclude<
-	keyof FoundationFormValues,
-	'foundationType'
->
+/** Keys that can show field-level validation errors. */
+export type FoundationFormFieldKey =
+	| 'totalLengthM'
+	| 'outerLengthM'
+	| 'outerWidthM'
+	| 'stripWidthMm'
+	| 'stripHeightMm'
+	| 'slabLengthM'
+	| 'slabWidthM'
+	| 'slabThicknessMm'
+	| 'columnWidthMm'
+	| 'columnLengthMm'
+	| 'columnDiameterMm'
+	| 'columnHeightMm'
+	| 'columnQuantity'
+	| 'reserveCustomPercent'
+	| 'stripLongDiameterMm'
+	| 'stripLongBarCount'
+	| 'stripStirrupDiameterMm'
+	| 'stripStirrupSpacingMm'
+	| 'stripCoverMm'
+	| 'slabDiameterMm'
+	| 'slabSpacingMm'
+	| 'slabEdgeCoverMm'
+	| 'columnLongDiameterMm'
+	| 'columnLongBars'
+	| 'columnTieDiameterMm'
+	| 'columnTieSpacingMm'
+	| 'columnCoverMm'
 
 export type FormFieldErrors = Partial<
 	Record<FoundationFormFieldKey, ParseDecimalInputErrorCode>
 >
 
-/** Sensible editable defaults (not engineering recommendations). */
-export const DEFAULT_FOUNDATION_FORM: FoundationFormValues = {
-	foundationType: 'strip',
-	totalLengthM: '36',
-	stripWidthM: '0,4',
-	stripHeightM: '1,5',
-	slabLengthM: '10',
-	slabWidthM: '8',
-	slabThicknessM: '0,2',
-	columnWidthM: '0,4',
-	columnLengthM: '0,4',
-	columnHeightM: '1,5',
-	columnQuantity: '12',
-	reservePercent: '10',
-}
-
 export type ParsedFoundationForm =
 	| { ok: true; input: FoundationCalculationInput }
 	| { ok: false; errors: FormFieldErrors }
 
+const SHARED_DEFAULTS = {
+	totalLengthM: '36',
+	outerLengthM: '10',
+	outerWidthM: '8',
+	stripWidthMm: '400',
+	stripHeightMm: '1500',
+	slabLengthM: '10',
+	slabWidthM: '8',
+	slabThicknessMm: '200',
+	columnWidthMm: '400',
+	columnLengthMm: '400',
+	columnDiameterMm: '400',
+	columnHeightMm: '1500',
+	columnQuantity: '12',
+	reservePreset: '10' as ReservePresetId,
+	reserveCustomPercent: '10',
+	stripLongDiameterMm: String(DEFAULT_REBAR_DIAMETER_MM),
+	stripLongBarCount: String(DEFAULT_STRIP_LONGITUDINAL_BARS),
+	stripStirrupDiameterMm: String(DEFAULT_STIRRUP_DIAMETER_MM),
+	stripStirrupSpacingMm: String(DEFAULT_SPACING_MM),
+	stripCoverMm: String(DEFAULT_COVER_MM),
+	slabDiameterMm: String(DEFAULT_REBAR_DIAMETER_MM),
+	slabSpacingMm: String(DEFAULT_SPACING_MM),
+	slabLayers: String(DEFAULT_SLAB_LAYERS) as SlabLayersId,
+	slabEdgeCoverMm: String(DEFAULT_COVER_MM),
+	columnLongDiameterMm: String(DEFAULT_REBAR_DIAMETER_MM),
+	columnLongBars: String(DEFAULT_COLUMN_LONGITUDINAL_BARS),
+	columnTieDiameterMm: String(DEFAULT_STIRRUP_DIAMETER_MM),
+	columnTieSpacingMm: String(DEFAULT_SPACING_MM),
+	columnCoverMm: String(DEFAULT_COVER_MM),
+}
+
+/** Builds editable defaults for a foundation type (not engineering advice). */
+export function createDefaultForm(
+	foundationType: FoundationTypeId,
+): FoundationFormValues {
+	return {
+		foundationType,
+		stripMode: 'total-length',
+		columnShape: 'rectangular',
+		...SHARED_DEFAULTS,
+	}
+}
+
+export const DEFAULT_FOUNDATION_FORM = createDefaultForm('strip')
+
 /**
- * Parses form drafts into canonical domain input (meters → mm).
+ * Parses form drafts into canonical domain input.
  * Accepts "4", "4.5", "4,5". Rejects incomplete drafts like "4,".
  */
 export function parseFoundationForm(
 	form: FoundationFormValues,
 ): ParsedFoundationForm {
 	const errors: FormFieldErrors = {}
-	const reserve = parseUserDecimalNumber(form.reservePercent, {
-		allowZero: true,
-	})
-	if (!reserve.ok) {
-		errors.reservePercent = reserve.code
-	}
+	const reservePercent = resolveReservePercent(form, errors)
 
 	if (form.foundationType === 'strip') {
-		const totalLength = parseMeters(form.totalLengthM, errors, 'totalLengthM')
-		const width = parseMeters(form.stripWidthM, errors, 'stripWidthM')
-		const height = parseMeters(form.stripHeightM, errors, 'stripHeightM')
+		return parseStrip(form, errors, reservePercent)
+	}
 
-		if (Object.keys(errors).length > 0 || !reserve.ok) {
+	if (form.foundationType === 'slab') {
+		return parseSlab(form, errors, reservePercent)
+	}
+
+	return parseColumn(form, errors, reservePercent)
+}
+
+function parseStrip(
+	form: FoundationFormValues,
+	errors: FormFieldErrors,
+	reservePercent: number | null,
+): ParsedFoundationForm {
+	const stripWidthMm = parsePositiveMm(form.stripWidthMm, errors, 'stripWidthMm')
+	const stripHeightMm = parsePositiveMm(
+		form.stripHeightMm,
+		errors,
+		'stripHeightMm',
+	)
+	const longDiameterMm = parsePositiveMm(
+		form.stripLongDiameterMm,
+		errors,
+		'stripLongDiameterMm',
+	)
+	const longBarCount = parsePositiveInteger(
+		form.stripLongBarCount,
+		errors,
+		'stripLongBarCount',
+	)
+	const stirrupDiameterMm = parsePositiveMm(
+		form.stripStirrupDiameterMm,
+		errors,
+		'stripStirrupDiameterMm',
+	)
+	const stirrupSpacingMm = parsePositiveMm(
+		form.stripStirrupSpacingMm,
+		errors,
+		'stripStirrupSpacingMm',
+	)
+	const coverMm = parseNonNegativeMm(form.stripCoverMm, errors, 'stripCoverMm')
+
+	if (form.stripMode === 'total-length') {
+		const totalLengthM = parsePositiveMeters(
+			form.totalLengthM,
+			errors,
+			'totalLengthM',
+		)
+		if (
+			hasErrors(errors) ||
+			reservePercent === null ||
+			totalLengthM === null ||
+			stripWidthMm === null ||
+			stripHeightMm === null ||
+			longDiameterMm === null ||
+			longBarCount === null ||
+			stirrupDiameterMm === null ||
+			stirrupSpacingMm === null ||
+			coverMm === null
+		) {
 			return { ok: false, errors }
 		}
 
@@ -88,57 +226,250 @@ export function parseFoundationForm(
 				foundationType: 'strip',
 				geometry: {
 					mode: 'total-length',
-					totalLengthMm: metersToMm(totalLength!),
-					widthMm: metersToMm(width!),
-					heightMm: metersToMm(height!),
+					totalLengthMm: metersToMm(totalLengthM),
+					widthMm: stripWidthMm,
+					heightMm: stripHeightMm,
 				},
-				reservePercent: reserve.value,
-				reinforcement: { ...DEFAULT_STRIP_REINFORCEMENT },
+				reservePercent,
+				reinforcement: {
+					...DEFAULT_STRIP_REINFORCEMENT,
+					longitudinalDiameterMm: longDiameterMm,
+					longitudinalBarCount: longBarCount,
+					stirrupDiameterMm,
+					stirrupSpacingMm,
+					coverMm,
+				},
 			},
 		}
 	}
 
-	if (form.foundationType === 'slab') {
-		const length = parseMeters(form.slabLengthM, errors, 'slabLengthM')
-		const width = parseMeters(form.slabWidthM, errors, 'slabWidthM')
-		const thickness = parseMeters(
-			form.slabThicknessM,
+	const outerLengthM = parsePositiveMeters(
+		form.outerLengthM,
+		errors,
+		'outerLengthM',
+	)
+	const outerWidthM = parsePositiveMeters(
+		form.outerWidthM,
+		errors,
+		'outerWidthM',
+	)
+
+	if (
+		hasErrors(errors) ||
+		reservePercent === null ||
+		outerLengthM === null ||
+		outerWidthM === null ||
+		stripWidthMm === null ||
+		stripHeightMm === null ||
+		longDiameterMm === null ||
+		longBarCount === null ||
+		stirrupDiameterMm === null ||
+		stirrupSpacingMm === null ||
+		coverMm === null
+	) {
+		return { ok: false, errors }
+	}
+
+	return {
+		ok: true,
+		input: {
+			foundationType: 'strip',
+			geometry: {
+				mode: 'rectangular-outer',
+				outerLengthMm: metersToMm(outerLengthM),
+				outerWidthMm: metersToMm(outerWidthM),
+				stripWidthMm,
+				heightMm: stripHeightMm,
+			},
+			reservePercent,
+			reinforcement: {
+				...DEFAULT_STRIP_REINFORCEMENT,
+				longitudinalDiameterMm: longDiameterMm,
+				longitudinalBarCount: longBarCount,
+				stirrupDiameterMm,
+				stirrupSpacingMm,
+				coverMm,
+			},
+		},
+	}
+}
+
+function parseSlab(
+	form: FoundationFormValues,
+	errors: FormFieldErrors,
+	reservePercent: number | null,
+): ParsedFoundationForm {
+	const lengthM = parsePositiveMeters(form.slabLengthM, errors, 'slabLengthM')
+	const widthM = parsePositiveMeters(form.slabWidthM, errors, 'slabWidthM')
+	const thicknessMm = parsePositiveMm(
+		form.slabThicknessMm,
+		errors,
+		'slabThicknessMm',
+	)
+	const diameterMm = parsePositiveMm(
+		form.slabDiameterMm,
+		errors,
+		'slabDiameterMm',
+	)
+	const spacingMm = parsePositiveMm(form.slabSpacingMm, errors, 'slabSpacingMm')
+	const edgeCoverMm = parseNonNegativeMm(
+		form.slabEdgeCoverMm,
+		errors,
+		'slabEdgeCoverMm',
+	)
+	const layers = Number(form.slabLayers)
+
+	if (
+		hasErrors(errors) ||
+		reservePercent === null ||
+		lengthM === null ||
+		widthM === null ||
+		thicknessMm === null ||
+		diameterMm === null ||
+		spacingMm === null ||
+		edgeCoverMm === null ||
+		!Number.isInteger(layers) ||
+		layers <= 0
+	) {
+		return { ok: false, errors }
+	}
+
+	return {
+		ok: true,
+		input: {
+			foundationType: 'slab',
+			geometry: {
+				lengthMm: metersToMm(lengthM),
+				widthMm: metersToMm(widthM),
+				thicknessMm,
+			},
+			reservePercent,
+			reinforcement: {
+				...DEFAULT_SLAB_REINFORCEMENT,
+				diameterMm,
+				spacingMm,
+				layers,
+				edgeCoverMm,
+			},
+		},
+	}
+}
+
+function parseColumn(
+	form: FoundationFormValues,
+	errors: FormFieldErrors,
+	reservePercent: number | null,
+): ParsedFoundationForm {
+	const heightMm = parsePositiveMm(
+		form.columnHeightMm,
+		errors,
+		'columnHeightMm',
+	)
+	const quantity = parsePositiveInteger(
+		form.columnQuantity,
+		errors,
+		'columnQuantity',
+	)
+	const longDiameterMm = parsePositiveMm(
+		form.columnLongDiameterMm,
+		errors,
+		'columnLongDiameterMm',
+	)
+	const longBars = parsePositiveInteger(
+		form.columnLongBars,
+		errors,
+		'columnLongBars',
+	)
+	const coverMm = parseNonNegativeMm(
+		form.columnCoverMm,
+		errors,
+		'columnCoverMm',
+	)
+
+	let tieDiameterMm: number | null = DEFAULT_COLUMN_REINFORCEMENT.tieDiameterMm
+	let tieSpacingMm: number | null = DEFAULT_COLUMN_REINFORCEMENT.tieSpacingMm
+
+	if (form.columnShape === 'rectangular') {
+		tieDiameterMm = parsePositiveMm(
+			form.columnTieDiameterMm,
 			errors,
-			'slabThicknessM',
+			'columnTieDiameterMm',
+		)
+		tieSpacingMm = parsePositiveMm(
+			form.columnTieSpacingMm,
+			errors,
+			'columnTieSpacingMm',
+		)
+	}
+
+	if (form.columnShape === 'rectangular') {
+		const widthMm = parsePositiveMm(
+			form.columnWidthMm,
+			errors,
+			'columnWidthMm',
+		)
+		const lengthMm = parsePositiveMm(
+			form.columnLengthMm,
+			errors,
+			'columnLengthMm',
 		)
 
-		if (Object.keys(errors).length > 0 || !reserve.ok) {
+		if (
+			hasErrors(errors) ||
+			reservePercent === null ||
+			widthMm === null ||
+			lengthMm === null ||
+			heightMm === null ||
+			quantity === null ||
+			longDiameterMm === null ||
+			longBars === null ||
+			tieDiameterMm === null ||
+			tieSpacingMm === null ||
+			coverMm === null
+		) {
 			return { ok: false, errors }
 		}
 
 		return {
 			ok: true,
 			input: {
-				foundationType: 'slab',
+				foundationType: 'column',
 				geometry: {
-					lengthMm: metersToMm(length!),
-					widthMm: metersToMm(width!),
-					thicknessMm: metersToMm(thickness!),
+					shape: 'rectangular',
+					widthMm,
+					lengthMm,
+					heightMm,
+					quantity,
 				},
-				reservePercent: reserve.value,
-				reinforcement: { ...DEFAULT_SLAB_REINFORCEMENT },
+				reservePercent,
+				reinforcement: {
+					...DEFAULT_COLUMN_REINFORCEMENT,
+					longitudinalDiameterMm: longDiameterMm,
+					longitudinalBarsPerColumn: longBars,
+					tieDiameterMm,
+					tieSpacingMm,
+					coverMm,
+				},
 			},
 		}
 	}
 
-	const width = parseMeters(form.columnWidthM, errors, 'columnWidthM')
-	const length = parseMeters(form.columnLengthM, errors, 'columnLengthM')
-	const height = parseMeters(form.columnHeightM, errors, 'columnHeightM')
-	const quantityParsed = parseUserDecimalNumber(form.columnQuantity, {
-		allowZero: false,
-	})
-	if (!quantityParsed.ok) {
-		errors.columnQuantity = quantityParsed.code
-	} else if (!Number.isInteger(quantityParsed.value)) {
-		errors.columnQuantity = 'INVALID_FORMAT'
-	}
+	const diameterMm = parsePositiveMm(
+		form.columnDiameterMm,
+		errors,
+		'columnDiameterMm',
+	)
 
-	if (Object.keys(errors).length > 0 || !reserve.ok || !quantityParsed.ok) {
+	if (
+		hasErrors(errors) ||
+		reservePercent === null ||
+		diameterMm === null ||
+		heightMm === null ||
+		quantity === null ||
+		longDiameterMm === null ||
+		longBars === null ||
+		coverMm === null
+	) {
 		return { ok: false, errors }
 	}
 
@@ -147,19 +478,43 @@ export function parseFoundationForm(
 		input: {
 			foundationType: 'column',
 			geometry: {
-				shape: 'rectangular',
-				widthMm: metersToMm(width!),
-				lengthMm: metersToMm(length!),
-				heightMm: metersToMm(height!),
-				quantity: quantityParsed.value,
+				shape: 'circular',
+				diameterMm,
+				heightMm,
+				quantity,
 			},
-			reservePercent: reserve.value,
-			reinforcement: { ...DEFAULT_COLUMN_REINFORCEMENT },
+			reservePercent,
+			reinforcement: {
+				...DEFAULT_COLUMN_REINFORCEMENT,
+				longitudinalDiameterMm: longDiameterMm,
+				longitudinalBarsPerColumn: longBars,
+				coverMm,
+				// Ties unused for circular in V1 — keep defaults for type completeness.
+			},
 		},
 	}
 }
 
-function parseMeters(
+function resolveReservePercent(
+	form: FoundationFormValues,
+	errors: FormFieldErrors,
+): number | null {
+	if (form.reservePreset !== 'custom') {
+		return Number(form.reservePreset)
+	}
+
+	const parsed = parseUserDecimalNumber(form.reserveCustomPercent, {
+		allowZero: true,
+	})
+	if (!parsed.ok) {
+		errors.reserveCustomPercent = parsed.code
+		return null
+	}
+
+	return parsed.value
+}
+
+function parsePositiveMeters(
 	raw: string,
 	errors: FormFieldErrors,
 	key: FoundationFormFieldKey,
@@ -172,6 +527,67 @@ function parseMeters(
 	return parsed.value
 }
 
+function parsePositiveMm(
+	raw: string,
+	errors: FormFieldErrors,
+	key: FoundationFormFieldKey,
+): number | null {
+	const parsed = parseUserDecimalNumber(raw, { allowZero: false })
+	if (!parsed.ok) {
+		errors[key] = parsed.code
+		return null
+	}
+	return Math.round(parsed.value)
+}
+
+function parseNonNegativeMm(
+	raw: string,
+	errors: FormFieldErrors,
+	key: FoundationFormFieldKey,
+): number | null {
+	const parsed = parseUserDecimalNumber(raw, { allowZero: true })
+	if (!parsed.ok) {
+		errors[key] = parsed.code
+		return null
+	}
+	return Math.round(parsed.value)
+}
+
+function parsePositiveInteger(
+	raw: string,
+	errors: FormFieldErrors,
+	key: FoundationFormFieldKey,
+): number | null {
+	const parsed = parseUserDecimalNumber(raw, { allowZero: false })
+	if (!parsed.ok) {
+		errors[key] = parsed.code
+		return null
+	}
+	if (!Number.isInteger(parsed.value)) {
+		errors[key] = 'INVALID_FORMAT'
+		return null
+	}
+	return parsed.value
+}
+
+function hasErrors(errors: FormFieldErrors): boolean {
+	return Object.keys(errors).length > 0
+}
+
 function metersToMm(meters: number): number {
 	return Math.round(meters * 1000)
+}
+
+/**
+ * Soft-parse a draft for live visualization.
+ * Incomplete/invalid drafts return null without throwing.
+ */
+export function tryParseDraftNumber(
+	raw: string,
+	options: { allowZero?: boolean } = {},
+): number | null {
+	const parsed = parseUserDecimalNumber(raw, {
+		allowZero: options.allowZero ?? false,
+	})
+	return parsed.ok ? parsed.value : null
 }

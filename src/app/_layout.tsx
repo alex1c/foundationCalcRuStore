@@ -1,20 +1,20 @@
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { colors } from '@/theme'
 
 /**
- * Root navigation — single calculator screen without extra back stack.
- * Header hidden: the calculator screen provides its own title and hierarchy.
+ * Root navigation — home type selection + calculator stack.
  */
 export default function RootLayout() {
-  return (
-    <>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: '#F7F8FA' },
-          headerShown: false,
-        }}
-      />
-    </>
-  )
+	return (
+		<>
+			<StatusBar style="dark" />
+			<Stack
+				screenOptions={{
+					contentStyle: { backgroundColor: colors.background },
+					headerShown: false,
+				}}
+			/>
+		</>
+	)
 }

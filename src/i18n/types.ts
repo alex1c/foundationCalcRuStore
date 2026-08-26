@@ -6,40 +6,135 @@ export interface TranslationTree {
 		title: string
 		subtitle: string
 	}
-	calculator: {
-		phaseBadge: string
+	home: {
+		title: string
 		intro: string
+		stripTitle: string
+		stripHelper: string
+		slabTitle: string
+		slabHelper: string
+		columnTitle: string
+		columnHelper: string
+	}
+	calculator: {
+		back: string
 		calculate: string
-		typeLabel: string
+		reset: string
 		typeStrip: string
 		typeSlab: string
 		typeColumn: string
-		visualizationPlaceholder: string
+		stripModeLabel: string
+		stripModeTotal: string
+		stripModeOuter: string
+		stripModeOuterHint: string
+		columnShapeLabel: string
+		columnShapeRect: string
+		columnShapeCircle: string
+		circularTiesNote: string
 		sections: {
-			inputs: string
+			geometry: string
 			reinforcement: string
+			reserve: string
+			scheme: string
 		}
 		fields: {
 			totalLengthM: string
-			stripWidthM: string
-			stripHeightM: string
+			outerLengthM: string
+			outerWidthM: string
+			stripWidthMm: string
+			stripHeightMm: string
 			slabLengthM: string
 			slabWidthM: string
-			slabThicknessM: string
-			columnWidthM: string
-			columnLengthM: string
-			columnHeightM: string
+			slabThicknessMm: string
+			columnWidthMm: string
+			columnLengthMm: string
+			columnDiameterMm: string
+			columnHeightMm: string
 			columnQuantity: string
 			reservePercent: string
+			reserveCustom: string
+			stripLongDiameterMm: string
+			stripLongBarCount: string
+			stripLongBarCountHint: string
+			stripStirrupDiameterMm: string
+			stripStirrupSpacingMm: string
+			stripCoverMm: string
+			slabDiameterMm: string
+			slabSpacingMm: string
+			slabLayers: string
+			slabLayersOne: string
+			slabLayersTwo: string
+			slabEdgeCoverMm: string
+			columnLongDiameterMm: string
+			columnLongBars: string
+			columnTieDiameterMm: string
+			columnTieSpacingMm: string
+			columnCoverMm: string
+		}
+		groups: {
+			longitudinal: string
+			stirrups: string
+			ties: string
+			cover: string
+			grid: string
+		}
+		reservePresets: {
+			p0: string
+			p5: string
+			p10: string
+			p15: string
+			custom: string
+		}
+		scheme: {
+			totalLengthLabel: string
+			stripWidthLabel: string
+			heightLabel: string
+			thicknessLabel: string
+			sectionCue: string
+			unitM: string
+			unitMm: string
+			pieces: string
+			stripTotalA11y: string
+			stripOuterA11y: string
+			slabA11y: string
+			columnA11y: string
 		}
 		result: {
 			heroHeading: string
 			heroUnit: string
 			baseConcrete: string
-			reserveLine: string
+			reserveDelta: string
+			finalConcrete: string
+			rebarTitle: string
+			rebarByDiameter: string
+			rebarTotalMass: string
+			formworkTitle: string
 			formworkLine: string
-			rebarMassLine: string
-			rebarLengthLine: string
+			formworkNote: string
+			reserveTitle: string
+			reservePercentLine: string
+		}
+		trace: {
+			stripLengthTitle: string
+			stripLengthBody: string
+			sectionTitle: string
+			sectionBody: string
+			stripOuterTitle: string
+			stripOuterBody: string
+			stripCentrelineTitle: string
+			stripCentrelineBody: string
+			baseVolumeTitle: string
+			baseVolumeBody: string
+			slabPlanTitle: string
+			slabPlanBody: string
+			thicknessTitle: string
+			thicknessBody: string
+			columnShapeTitle: string
+			columnQuantityTitle: string
+			reserveTitle: string
+			reserveBody: string
+			finalTitle: string
+			finalBody: string
 		}
 		explanation: {
 			toggleLabel: string
@@ -47,6 +142,10 @@ export interface TranslationTree {
 			toggleHintExpanded: string
 			phaseNote: string
 		}
+		warnings: {
+			circularTies: string
+		}
+		disclaimer: string
 		share: {
 			button: string
 			sheetTitle: string

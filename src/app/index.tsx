@@ -1,8 +1,8 @@
-import { FoundationCalculatorScreen } from '@/features/foundation/screen/foundation-calculator-screen'
+import { FoundationHomeScreen } from '@/features/foundation/screen/foundation-home-screen'
 
 /**
- * Root route — launches directly into the foundation calculator.
+ * Root route — foundation type selection.
  */
-export default function RootCalculatorRoute() {
-	return <FoundationCalculatorScreen />
+export default function RootHomeRoute() {
+	return <FoundationHomeScreen />
 }
