@@ -471,6 +471,28 @@ describe('validation and normalization', () => {
 		}
 	})
 
+	it('rejects slab cover that leaves a zero usable grid span', () => {
+		const outcome = calculateFoundation({
+			foundationType: 'slab',
+			geometry: { lengthMm: 4_000, widthMm: 3_000, thicknessMm: 200 },
+			reservePercent: 0,
+			reinforcement: {
+				enabled: true,
+				diameterMm: 12,
+				spacingMm: 200,
+				layers: 1,
+				edgeCoverMm: 1_500,
+				wastePercent: 0,
+			},
+		})
+
+		expect(outcome.ok).toBe(false)
+		if (!outcome.ok) {
+			expect(outcome.error.code).toBe('IMPOSSIBLE_COVER')
+			expect(outcome.error.field).toBe('edgeCoverMm')
+		}
+	})
+
 	it('accepts very large but realistic dimensions', () => {
 		const outcome = calculateFoundation({
 			foundationType: 'slab',

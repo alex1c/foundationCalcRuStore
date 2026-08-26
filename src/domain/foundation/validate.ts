@@ -156,7 +156,7 @@ function validateSlab(
 
 	const usableLength = lengthMm - 2 * r.edgeCoverMm
 	const usableWidth = widthMm - 2 * r.edgeCoverMm
-	if (usableLength < 0 || usableWidth < 0) {
+	if (usableLength <= 0 || usableWidth <= 0) {
 		return fail('IMPOSSIBLE_COVER', 'edgeCoverMm')
 	}
 
