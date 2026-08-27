@@ -16,6 +16,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
 	const plugins: NonNullable<ExpoConfig['plugins']> = [
 		'expo-router',
+		'expo-sqlite',
 		[
 			'expo-splash-screen',
 			{
@@ -28,6 +29,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 		'expo-sharing',
 	]
 
+	/*
+	 * expo-dev-client injects the floating "Tools" Dev Menu in debug builds.
+	 * Production APP_VARIANT omits the plugin and react-native.config.js
+	 * disables expo-dev-* autolinking so RuStore builds never show Tools.
+	 */
 	if (!isProduction) {
 		plugins.splice(1, 0, 'expo-dev-client')
 	}
