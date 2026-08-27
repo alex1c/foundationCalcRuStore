@@ -37,21 +37,26 @@ function StripScheme({
 				? formatNumber(draft.totalLengthM, { maximumFractionDigits: 2 })
 				: '—'
 
+		/*
+		 * Lightweight pseudo-3D strip block: top face + front face + side cue.
+		 * Communicates length × width × height without CAD precision.
+		 */
 		return (
 			<View style={styles.canvas} accessibilityLabel={strings.stripTotalA11y}>
 				<Text style={styles.caption}>
 					{strings.totalLengthLabel}: {lengthLabel} {strings.unitM}
 				</Text>
-				<View style={styles.stripSegment}>
-					<View style={styles.stripBody} />
+				<View style={styles.stripIsoWrap}>
+					<View style={styles.stripIsoTop} />
+					<View style={styles.stripIsoBody}>
+						<View style={styles.stripIsoFront} />
+						<View style={styles.stripIsoSide} />
+					</View>
 				</View>
 				<Text style={styles.caption}>
 					{widthLabel} × {heightLabel} {strings.unitMm}
 				</Text>
-				<View style={styles.sectionCue}>
-					<View style={styles.sectionRect} />
-					<Text style={styles.tiny}>{strings.sectionCue}</Text>
-				</View>
+				<Text style={styles.tiny}>{strings.sectionCue}</Text>
 			</View>
 		)
 	}
@@ -231,31 +236,39 @@ const styles = StyleSheet.create({
 		color: colors.textSecondary,
 		fontSize: 11,
 	},
-	stripSegment: {
-		height: 36,
-		justifyContent: 'center',
+	stripIsoWrap: {
+		alignItems: 'center',
+		marginVertical: spacing.xs,
 		width: '100%',
 	},
-	stripBody: {
+	stripIsoTop: {
 		alignSelf: 'center',
 		backgroundColor: colors.accent,
-		borderRadius: 4,
-		height: 28,
-		opacity: 0.85,
-		width: '88%',
+		borderTopLeftRadius: 6,
+		borderTopRightRadius: 6,
+		height: 18,
+		opacity: 0.55,
+		transform: [{ perspective: 400 }, { rotateX: '55deg' }],
+		width: '78%',
 	},
-	sectionCue: {
-		alignItems: 'center',
+	stripIsoBody: {
+		alignSelf: 'center',
 		flexDirection: 'row',
-		gap: spacing.sm,
-		marginTop: spacing.xs,
+		marginTop: -4,
+		width: '82%',
 	},
-	sectionRect: {
-		backgroundColor: colors.chip,
-		borderColor: colors.accent,
-		borderRadius: 2,
-		borderWidth: 1,
-		height: 28,
+	stripIsoFront: {
+		backgroundColor: colors.accent,
+		borderBottomLeftRadius: 4,
+		flex: 1,
+		height: 44,
+		opacity: 0.9,
+	},
+	stripIsoSide: {
+		backgroundColor: colors.accentPressed,
+		borderBottomRightRadius: 4,
+		height: 44,
+		opacity: 0.65,
 		width: 18,
 	},
 	outerFrame: {

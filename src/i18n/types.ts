@@ -6,6 +6,10 @@ export interface TranslationTree {
 		title: string
 		subtitle: string
 	}
+	nav: {
+		history: string
+		settings: string
+	}
 	home: {
 		title: string
 		intro: string
@@ -31,11 +35,14 @@ export interface TranslationTree {
 		columnShapeRect: string
 		columnShapeCircle: string
 		circularTiesNote: string
+		reinforcementCollapseHint: string
 		sections: {
 			geometry: string
 			reinforcement: string
 			reserve: string
 			scheme: string
+			commercialBar: string
+			pricing: string
 		}
 		fields: {
 			totalLengthM: string
@@ -70,6 +77,9 @@ export interface TranslationTree {
 			columnTieDiameterMm: string
 			columnTieSpacingMm: string
 			columnCoverMm: string
+			concretePricePerM3: string
+			generalRebarPricePerKg: string
+			formworkPricePerM2: string
 		}
 		groups: {
 			longitudinal: string
@@ -84,6 +94,19 @@ export interface TranslationTree {
 			p10: string
 			p15: string
 			custom: string
+		}
+		commercialBar: {
+			label: string
+			preset6: string
+			preset117: string
+			preset12: string
+			custom: string
+			customLabel: string
+			hint: string
+		}
+		pricing: {
+			collapseHint: string
+			unitRub: string
 		}
 		scheme: {
 			totalLengthLabel: string
@@ -107,12 +130,43 @@ export interface TranslationTree {
 			finalConcrete: string
 			rebarTitle: string
 			rebarByDiameter: string
+			rebarBarEquivalent: string
 			rebarTotalMass: string
 			formworkTitle: string
 			formworkLine: string
 			formworkNote: string
 			reserveTitle: string
 			reservePercentLine: string
+			purchaseTitle: string
+			purchaseBarLine: string
+			purchaseCalculated: string
+			purchaseEquivalent: string
+			purchaseEquivalentMass: string
+			purchaseExcess: string
+			purchaseDisclaimer: string
+			pricingTitle: string
+			pricingConcrete: string
+			pricingRebarCalculated: string
+			pricingRebarCommercial: string
+			pricingFormwork: string
+			pricingPurchaseTotal: string
+			pricingMissingConcrete: string
+			pricingMissingRebar: string
+			pricingMissingFormwork: string
+		}
+		actions: {
+			save: string
+			share: string
+			pdf: string
+		}
+		save: {
+			title: string
+			nameLabel: string
+			confirm: string
+			cancel: string
+			success: string
+			updateSuccess: string
+			blockedStale: string
 		}
 		trace: {
 			stripLengthTitle: string
@@ -160,6 +214,8 @@ export interface TranslationTree {
 				inputs: string
 				result: string
 				explanation: string
+				purchase: string
+				pricing: string
 			}
 			status: {
 				generatingPdf: string
@@ -189,6 +245,50 @@ export interface TranslationTree {
 				notFinite: string
 				generic: string
 			}
+		}
+	}
+	history: {
+		title: string
+		empty: string
+		back: string
+		rename: string
+		delete: string
+		duplicate: string
+		duplicateNameSuffix: string
+		cancel: string
+		confirm: string
+		deleteConfirmTitle: string
+		deleteConfirmMessage: string
+		renameTitle: string
+		renamePlaceholder: string
+		typeStrip: string
+		typeSlab: string
+		typeColumn: string
+	}
+	settings: {
+		title: string
+		back: string
+		commercialBarTitle: string
+		pricesTitle: string
+		concretePrice: string
+		rebarPrice: string
+		formworkPrice: string
+		save: string
+		saved: string
+		backupTitle: string
+		backupExport: string
+		backupRestore: string
+		backupPreviewTitle: string
+		backupPreviewBody: string
+		backupReplaceWarning: string
+		backupConfirm: string
+		backupRestoreSuccess: string
+		backupExportBusy: string
+		backupRestoreBusy: string
+		errors: {
+			unsupported: string
+			exportFailed: string
+			restoreFailed: string
 		}
 	}
 }

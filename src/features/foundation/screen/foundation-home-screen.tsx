@@ -50,6 +50,7 @@ function TypeCard({
 /**
  * Home / foundation-type selection.
  * Opens directly into a useful choice — no onboarding.
+ * Compact secondary links to history and settings (not a dominant gear).
  */
 export function FoundationHomeScreen() {
 	const strings = t()
@@ -66,6 +67,25 @@ export function FoundationHomeScreen() {
 
 	return (
 		<ScreenContainer scroll>
+			<View style={styles.toolbar}>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel={strings.nav.history}
+					onPress={() => router.push('/history')}
+					style={styles.toolbarLink}
+				>
+					<Text style={styles.toolbarLinkText}>{strings.nav.history}</Text>
+				</Pressable>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel={strings.nav.settings}
+					onPress={() => router.push('/settings')}
+					style={styles.toolbarLink}
+				>
+					<Text style={styles.toolbarLinkText}>{strings.nav.settings}</Text>
+				</Pressable>
+			</View>
+
 			<Text style={styles.title}>{strings.home.title}</Text>
 			<Text style={styles.intro}>{strings.home.intro}</Text>
 
@@ -95,6 +115,22 @@ export function FoundationHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+	toolbar: {
+		flexDirection: 'row',
+		gap: spacing.md,
+		justifyContent: 'flex-end',
+		marginBottom: spacing.sm,
+	},
+	toolbarLink: {
+		minHeight: 36,
+		justifyContent: 'center',
+		paddingHorizontal: spacing.xs,
+	},
+	toolbarLinkText: {
+		...typography.caption,
+		color: colors.textSecondary,
+		fontWeight: '600',
+	},
 	title: {
 		...typography.title,
 		color: colors.textPrimary,

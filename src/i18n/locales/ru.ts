@@ -6,6 +6,10 @@ export const ru: TranslationTree = {
 		title: 'Калькулятор фундамента',
 		subtitle: 'ForestMusic',
 	},
+	nav: {
+		history: 'Расчёты',
+		settings: 'Настройки',
+	},
 	home: {
 		title: 'Калькулятор фундамента',
 		intro: 'Выберите тип фундамента для расчёта материалов',
@@ -33,11 +37,15 @@ export const ru: TranslationTree = {
 		columnShapeCircle: 'Круглый',
 		circularTiesNote:
 			'Для круглых столбов в этой версии считаются бетон и продольная арматура. Поперечные хомуты пока не рассчитываются.',
+		reinforcementCollapseHint:
+			'Откройте, чтобы задать арматуру. Для объёма бетона можно сразу перейти к запасу.',
 		sections: {
 			geometry: 'Геометрия',
 			reinforcement: 'Армирование',
 			reserve: 'Запас бетона',
 			scheme: 'Схема',
+			commercialBar: 'Длина прутка',
+			pricing: 'Цены материалов',
 		},
 		fields: {
 			totalLengthM: 'Общая длина ленты',
@@ -57,8 +65,7 @@ export const ru: TranslationTree = {
 			reserveCustom: 'Свой запас',
 			stripLongDiameterMm: 'Диаметр',
 			stripLongBarCount: 'Количество стержней',
-			stripLongBarCountHint:
-				'Суммарно по сечению ленты',
+			stripLongBarCountHint: 'Суммарно по сечению ленты',
 			stripStirrupDiameterMm: 'Диаметр хомутов',
 			stripStirrupSpacingMm: 'Шаг хомутов',
 			stripCoverMm: 'Защитный слой',
@@ -73,6 +80,9 @@ export const ru: TranslationTree = {
 			columnTieDiameterMm: 'Диаметр хомутов',
 			columnTieSpacingMm: 'Шаг хомутов',
 			columnCoverMm: 'Защитный слой',
+			concretePricePerM3: 'Цена бетона за 1 м³',
+			generalRebarPricePerKg: 'Цена арматуры за кг',
+			formworkPricePerM2: 'Цена опалубки за м²',
 		},
 		groups: {
 			longitudinal: 'Продольная арматура',
@@ -87,6 +97,19 @@ export const ru: TranslationTree = {
 			p10: '10%',
 			p15: '15%',
 			custom: 'Своё',
+		},
+		commercialBar: {
+			label: 'Длина прутка',
+			preset6: '6 м',
+			preset117: '11,7 м',
+			preset12: '12 м',
+			custom: 'Своя',
+			customLabel: 'Своя длина',
+			hint: 'Для оценки эквивалента к покупке по общей длине, не для оптимизации раскроя.',
+		},
+		pricing: {
+			collapseHint: 'Необязательно. Оставьте пустым, если цены не нужны.',
+			unitRub: '₽',
 		},
 		scheme: {
 			totalLengthLabel: 'Общая длина',
@@ -110,6 +133,7 @@ export const ru: TranslationTree = {
 			finalConcrete: 'Итого: {value} м³',
 			rebarTitle: 'Арматура',
 			rebarByDiameter: 'Ø{diameter} — {length} м — ≈{mass} кг',
+			rebarBarEquivalent: 'Эквивалент: {count} прутков × {barLength} м',
 			rebarTotalMass: 'Всего ≈{value} кг',
 			formworkTitle: 'Опалубка',
 			formworkLine: 'Ориентировочная площадь: {value} м²',
@@ -117,6 +141,40 @@ export const ru: TranslationTree = {
 				'Оценка по геометрии. Фактический расход зависит от способа устройства.',
 			reserveTitle: 'Запас',
 			reservePercentLine: '{percent}%',
+			purchaseTitle: 'Для покупки',
+			purchaseBarLine: 'Ø{diameter}',
+			purchaseCalculated: 'Расчётная длина: {length} м · ≈{mass} кг',
+			purchaseEquivalent:
+				'Эквивалент по общей длине: {count} прутков × {barLength} м = {commercialLength} м',
+			purchaseEquivalentMass: 'Масса эквивалента: ≈{mass} кг',
+			purchaseExcess: 'Избыток по длине: ≈{excess} м',
+			purchaseDisclaimer:
+				'Без учёта раскроя, нахлёстов и технологических отходов.',
+			pricingTitle: 'Стоимость по указанным ценам',
+			pricingConcrete: 'Бетон — {total} ₽ ({qty} м³ × {unit} ₽)',
+			pricingRebarCalculated:
+				'Арматура Ø{diameter} (расчёт) — {total} ₽ ({qty} кг × {unit} ₽)',
+			pricingRebarCommercial:
+				'Арматура Ø{diameter} (эквивалент) — {total} ₽ ({qty} кг × {unit} ₽)',
+			pricingFormwork: 'Опалубка — {total} ₽ ({qty} м² × {unit} ₽)',
+			pricingPurchaseTotal: 'Ориентировочно к покупке: {total} ₽',
+			pricingMissingConcrete: 'Цена бетона не указана.',
+			pricingMissingRebar: 'Цена арматуры не указана.',
+			pricingMissingFormwork: 'Цена опалубки не указана.',
+		},
+		actions: {
+			save: 'Сохранить',
+			share: 'Поделиться',
+			pdf: 'PDF',
+		},
+		save: {
+			title: 'Сохранить расчёт',
+			nameLabel: 'Название',
+			confirm: 'Сохранить',
+			cancel: 'Отмена',
+			success: 'Расчёт сохранён',
+			updateSuccess: 'Расчёт обновлён',
+			blockedStale: 'Сначала выполните расчёт с текущими данными.',
 		},
 		trace: {
 			stripLengthTitle: 'Общая длина ленты',
@@ -167,6 +225,8 @@ export const ru: TranslationTree = {
 				inputs: 'Входные данные',
 				result: 'Результат',
 				explanation: 'Пояснение',
+				purchase: 'Для покупки',
+				pricing: 'Стоимость',
 			},
 			status: {
 				generatingPdf: 'Готовим PDF…',
@@ -196,6 +256,54 @@ export const ru: TranslationTree = {
 				notFinite: 'Некорректный расчёт',
 				generic: 'Не удалось рассчитать',
 			},
+		},
+	},
+	history: {
+		title: 'Расчёты',
+		empty: 'Пока нет сохранённых расчётов',
+		back: 'Назад',
+		rename: 'Переименовать',
+		delete: 'Удалить',
+		duplicate: 'Дублировать',
+		duplicateNameSuffix: ' (копия)',
+		cancel: 'Отмена',
+		confirm: 'Готово',
+		deleteConfirmTitle: 'Удалить расчёт?',
+		deleteConfirmMessage: 'Удалить расчёт «{name}»?',
+		renameTitle: 'Переименовать',
+		renamePlaceholder: 'Название расчёта',
+		typeStrip: 'Ленточный фундамент',
+		typeSlab: 'Плитный фундамент',
+		typeColumn: 'Столбчатый фундамент',
+	},
+	settings: {
+		title: 'Настройки',
+		back: 'Назад',
+		commercialBarTitle: 'Длина прутка по умолчанию',
+		pricesTitle: 'Запомненные цены',
+		concretePrice: 'Цена бетона за 1 м³',
+		rebarPrice: 'Цена арматуры за кг',
+		formworkPrice: 'Цена опалубки за м²',
+		save: 'Сохранить настройки',
+		saved: 'Настройки сохранены',
+		backupTitle: 'Резервная копия',
+		backupExport: 'Создать резервную копию',
+		backupRestore: 'Восстановить из копии',
+		backupPreviewTitle: 'Резервная копия',
+		backupPreviewBody:
+			'{count} сохранённых расчётов\nСоздана: {date}',
+		backupReplaceWarning:
+			'После подтверждения текущие сохранённые расчёты и настройки будут заменены данными из резервной копии.',
+		backupConfirm: 'Восстановить',
+		backupRestoreSuccess: 'Данные восстановлены из резервной копии.',
+		backupExportBusy: 'Создание резервной копии…',
+		backupRestoreBusy: 'Восстановление данных…',
+		errors: {
+			unsupported:
+				'Не удалось восстановить резервную копию. Файл повреждён или имеет неподдерживаемый формат.',
+			exportFailed: 'Не удалось создать файл. Попробуйте ещё раз.',
+			restoreFailed:
+				'Восстановление отменено. Ваши данные не изменены.',
 		},
 	},
 }

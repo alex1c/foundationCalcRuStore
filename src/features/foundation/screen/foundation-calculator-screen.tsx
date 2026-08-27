@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+	Alert,
 	KeyboardAvoidingView,
 	Platform,
 	Pressable,
@@ -10,12 +11,20 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { ScreenContainer } from '@/components/screen-container'
 import {
+	buildCommercialRebarBreakdown,
 	calculateFoundation,
+	calculateFoundationPricing,
+	type CommercialRebarBreakdown,
+	type FoundationCalculationResult,
+	type FoundationPricingResult,
 	type FoundationTypeId,
 } from '@/domain/foundation'
 import {
 	createDefaultForm,
 	parseFoundationForm,
+	parseFoundationPricingDraft,
+	resolveCommercialBarLengthM,
+	type CommercialBarLengthPresetId,
 	type FormFieldErrors,
 	type FoundationFormFieldKey,
 	type FoundationFormValues,
@@ -25,50 +34,77 @@ import {
 	type ColumnShapeId,
 } from '@/features/foundation/input/parse-foundation-form'
 import {
+	createId,
+	getCalculationById,
+	getSettings,
+	insertCalculation,
+	updateCalculation,
+	type PricingSnapshot,
+} from '@/features/foundation/persistence'
+import { buildFoundationExportReport } from '@/features/foundation/presenter/build-foundation-export-report'
+import { buildFoundationFormSummaryLabels } from '@/features/foundation/presenter/build-foundation-form-summary'
+import {
 	mapDomainError,
 	mapFieldError,
 	presentFoundationResult,
 } from '@/features/foundation/presenter/present-foundation-result'
 import { setLastFoundationType } from '@/features/foundation/session'
 import { FoundationScheme } from '@/features/foundation/visualization/foundation-scheme'
-import { buildSchemeDraft, isFoundationTypeId } from '@/features/foundation/visualization/scheme-draft'
+import {
+	buildSchemeDraft,
+	isFoundationTypeId,
+} from '@/features/foundation/visualization/scheme-draft'
 import { t } from '@/i18n'
+import type { ExportReport } from '@/export'
 import type { PresentedResult } from '@/presentation/presented-result'
 import { getAnalyticsService } from '@/services/analytics'
+import { CollapsibleSectionCard } from '@/ui/cards/collapsible-section-card'
 import { SectionCard } from '@/ui/cards/section-card'
 import { DimensionField } from '@/ui/inputs/dimension-field'
+import { NamePromptModal } from '@/ui/overlays/name-prompt-modal'
 import { CalculationResult } from '@/ui/result/calculation-result'
 import { PrimaryButton } from '@/ui/result/primary-button'
 import { SecondaryButton } from '@/ui/result/secondary-button'
+import { ShareExportSheet } from '@/ui/result/share-export-sheet'
 import { ChipRow } from '@/ui/selectors/chip-row'
 import { colors, spacing, typography } from '@/theme'
 
 /**
  * Production calculator screen for one foundation type.
- * Flow: scheme → geometry → reinforcement → reserve → calculate → result.
+ * Flow: scheme → geometry → reinforcement (collapsed) → bar length →
+ * prices (collapsed) → reserve → calculate → result actions.
  * Keyed body remounts when type changes so form state resets without setState-in-effect.
  */
 export function FoundationCalculatorScreen() {
-	const params = useLocalSearchParams<{ type?: string | string[] }>()
+	const params = useLocalSearchParams<{
+		type?: string | string[]
+		savedId?: string | string[]
+	}>()
 	const rawType = Array.isArray(params.type) ? params.type[0] : params.type
+	const rawSavedId = Array.isArray(params.savedId)
+		? params.savedId[0]
+		: params.savedId
 	const foundationType: FoundationTypeId = isFoundationTypeId(rawType ?? '')
 		? (rawType as FoundationTypeId)
 		: 'strip'
 
 	return (
 		<FoundationCalculatorBody
-			key={foundationType}
+			key={`${foundationType}:${rawSavedId ?? 'new'}`}
 			foundationType={foundationType}
+			savedId={rawSavedId}
 		/>
 	)
 }
 
 interface FoundationCalculatorBodyProps {
 	foundationType: FoundationTypeId
+	savedId?: string
 }
 
 function FoundationCalculatorBody({
 	foundationType,
+	savedId,
 }: FoundationCalculatorBodyProps) {
 	const strings = t()
 	const router = useRouter()
@@ -79,7 +115,90 @@ function FoundationCalculatorBody({
 	const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({})
 	const [domainError, setDomainError] = useState<string | null>(null)
 	const [presented, setPresented] = useState<PresentedResult | null>(null)
+	const [domainResult, setDomainResult] =
+		useState<FoundationCalculationResult | null>(null)
+	const [commercial, setCommercial] =
+		useState<CommercialRebarBreakdown | null>(null)
+	const [pricing, setPricing] = useState<FoundationPricingResult | null>(null)
 	const [explanationExpanded, setExplanationExpanded] = useState(false)
+	const [reinforcementExpanded, setReinforcementExpanded] = useState(false)
+	const [pricingExpanded, setPricingExpanded] = useState(false)
+	const [editingSavedId, setEditingSavedId] = useState<string | null>(
+		savedId ?? null,
+	)
+	const [editingName, setEditingName] = useState<string | null>(null)
+	const [editingCreatedAt, setEditingCreatedAt] = useState<string | null>(null)
+	const [savePromptVisible, setSavePromptVisible] = useState(false)
+	const [shareVisible, setShareVisible] = useState(false)
+	const [exportReport, setExportReport] = useState<ExportReport | null>(null)
+
+	// Load remembered settings into empty price / bar-length fields once.
+	// Skip when opening a saved snapshot — that snapshot is authoritative.
+	useEffect(() => {
+		if (savedId) {
+			return
+		}
+		let cancelled = false
+		void (async () => {
+			const settings = await getSettings()
+			if (cancelled) {
+				return
+			}
+			setForm((current) => {
+				const next = { ...current }
+				if (
+					current.commercialBarLengthPreset === '12' &&
+					current.commercialBarLengthCustomM === '12'
+				) {
+					next.commercialBarLengthPreset =
+						settings.commercialBarLengthPreset
+					next.commercialBarLengthCustomM =
+						settings.commercialBarLengthCustomM || '12'
+				}
+				if (!current.concretePricePerM3.trim()) {
+					next.concretePricePerM3 =
+						settings.rememberedConcretePricePerM3 ?? ''
+				}
+				if (!current.generalRebarPricePerKg.trim()) {
+					next.generalRebarPricePerKg =
+						settings.rememberedGeneralRebarPricePerKg ?? ''
+				}
+				if (!current.formworkPricePerM2.trim()) {
+					next.formworkPricePerM2 =
+						settings.rememberedFormworkPricePerM2 ?? ''
+				}
+				return next
+			})
+		})()
+		return () => {
+			cancelled = true
+		}
+	}, [savedId])
+
+	// Open a saved calculation snapshot when savedId is present.
+	useEffect(() => {
+		if (!savedId) {
+			return
+		}
+		let cancelled = false
+		void (async () => {
+			const saved = await getCalculationById(savedId)
+			if (cancelled || !saved) {
+				return
+			}
+			setForm(saved.formSnapshot)
+			setEditingSavedId(saved.id)
+			setEditingName(saved.name)
+			setEditingCreatedAt(saved.createdAt)
+			setPresented(null)
+			setDomainResult(null)
+			setCommercial(null)
+			setPricing(null)
+		})()
+		return () => {
+			cancelled = true
+		}
+	}, [savedId])
 
 	useEffect(() => {
 		setLastFoundationType(foundationType)
@@ -88,11 +207,22 @@ function FoundationCalculatorBody({
 		analytics.track('calculator_opened')
 	}, [foundationType])
 
-	const updateForm = useCallback((patch: Partial<FoundationFormValues>) => {
-		setForm((current) => ({ ...current, ...patch }))
+	const invalidateResult = useCallback(() => {
 		setPresented(null)
+		setDomainResult(null)
+		setCommercial(null)
+		setPricing(null)
 		setDomainError(null)
+		setExportReport(null)
 	}, [])
+
+	const updateForm = useCallback(
+		(patch: Partial<FoundationFormValues>) => {
+			setForm((current) => ({ ...current, ...patch }))
+			invalidateResult()
+		},
+		[invalidateResult],
+	)
 
 	const fieldError = (key: FoundationFormFieldKey) =>
 		fieldErrors[key] ? mapFieldError(fieldErrors[key]!) : undefined
@@ -109,14 +239,33 @@ function FoundationCalculatorBody({
 
 	const schemeDraft = useMemo(() => buildSchemeDraft(form), [form])
 
+	const defaultSaveName = useMemo(() => {
+		const date = new Date().toLocaleDateString('ru-RU')
+		return `${title} — ${date}`
+	}, [title])
+
 	const handleCalculate = useCallback(() => {
 		const parsed = parseFoundationForm(form)
 		if (!parsed.ok) {
 			setFieldErrors(parsed.errors)
-			setPresented(null)
+			invalidateResult()
 			getAnalyticsService().track('calculation_failed', {
 				error_category: 'validation',
 			})
+			return
+		}
+
+		const barLengthM = resolveCommercialBarLengthM(form)
+		if (barLengthM === null) {
+			setDomainError(mapFieldError('INVALID_FORMAT'))
+			invalidateResult()
+			return
+		}
+
+		const pricingDraft = parseFoundationPricingDraft(form)
+		if (Object.keys(pricingDraft.errors).length > 0) {
+			setDomainError(mapFieldError('INVALID_FORMAT'))
+			invalidateResult()
 			return
 		}
 
@@ -124,26 +273,167 @@ function FoundationCalculatorBody({
 		const outcome = calculateFoundation(parsed.input)
 		if (!outcome.ok) {
 			setDomainError(mapDomainError(outcome.error.code))
-			setPresented(null)
+			invalidateResult()
 			getAnalyticsService().track('calculation_failed', {
 				error_category: 'calculation',
 			})
 			return
 		}
 
+		const commercialBreakdown = outcome.result.reinforcement
+			? buildCommercialRebarBreakdown(
+					outcome.result.reinforcement.items,
+					barLengthM,
+				)
+			: null
+
+		const pricingResult = calculateFoundationPricing(
+			{
+				finalConcreteVolumeM3: outcome.result.finalConcreteVolumeM3,
+				formworkAreaM2: outcome.result.formworkAreaM2,
+				rebarByDiameter: (commercialBreakdown?.items ?? []).map((item) => ({
+					diameterMm: item.diameterMm,
+					calculatedMassKg: item.calculatedMassKg,
+					commercialEquivalentMassKg: item.commercialEquivalentMassKg,
+				})),
+			},
+			{
+				concretePricePerM3: pricingDraft.concretePricePerM3,
+				generalRebarPricePerKg: pricingDraft.generalRebarPricePerKg,
+				formworkPricePerM2: pricingDraft.formworkPricePerM2,
+				rebarPricePerKgByDiameter: new Map(),
+			},
+		)
+
+		const nextPresented = presentFoundationResult(outcome.result, {
+			commercial: commercialBreakdown,
+			pricing: pricingResult,
+		})
+
 		setDomainError(null)
-		setPresented(presentFoundationResult(outcome.result))
+		setDomainResult(outcome.result)
+		setCommercial(commercialBreakdown)
+		setPricing(pricingResult)
+		setPresented(nextPresented)
 		setExplanationExpanded(false)
 		getAnalyticsService().track('calculation_completed')
-	}, [form])
+	}, [form, invalidateResult])
 
 	const handleReset = useCallback(() => {
 		setForm(createDefaultForm(foundationType))
 		setFieldErrors({})
-		setDomainError(null)
-		setPresented(null)
+		invalidateResult()
 		setExplanationExpanded(false)
-	}, [foundationType])
+		setEditingSavedId(null)
+		setEditingName(null)
+		setEditingCreatedAt(null)
+		// Re-apply settings defaults after reset.
+		void (async () => {
+			const settings = await getSettings()
+			setForm((current) => ({
+				...current,
+				commercialBarLengthPreset: settings.commercialBarLengthPreset,
+				commercialBarLengthCustomM:
+					settings.commercialBarLengthCustomM || '12',
+				concretePricePerM3: settings.rememberedConcretePricePerM3 ?? '',
+				generalRebarPricePerKg:
+					settings.rememberedGeneralRebarPricePerKg ?? '',
+				formworkPricePerM2: settings.rememberedFormworkPricePerM2 ?? '',
+			}))
+		})()
+	}, [foundationType, invalidateResult])
+
+	const buildPricingSnapshot = useCallback(
+		(): PricingSnapshot => ({
+			concretePricePerM3: form.concretePricePerM3.trim() || null,
+			generalRebarPricePerKg: form.generalRebarPricePerKg.trim() || null,
+			formworkPricePerM2: form.formworkPricePerM2.trim() || null,
+			rebarPriceByDiameterJson: '{}',
+		}),
+		[form],
+	)
+
+	const handleSaveConfirm = useCallback(
+		async (name: string) => {
+			setSavePromptVisible(false)
+			if (!presented || !domainResult) {
+				Alert.alert(strings.calculator.save.title, strings.calculator.save.blockedStale)
+				return
+			}
+
+			const barLengthM = resolveCommercialBarLengthM(form)
+			if (barLengthM === null) {
+				return
+			}
+
+			const now = new Date().toISOString()
+			if (editingSavedId) {
+				await updateCalculation({
+					id: editingSavedId,
+					name,
+					foundationType: form.foundationType,
+					formSnapshot: form,
+					commercialBarLengthM: barLengthM,
+					pricingSnapshot: buildPricingSnapshot(),
+					createdAt: editingCreatedAt ?? now,
+					updatedAt: now,
+				})
+				setEditingName(name)
+				Alert.alert(strings.calculator.save.title, strings.calculator.save.updateSuccess)
+				return
+			}
+
+			const id = createId()
+			await insertCalculation({
+				id,
+				name,
+				foundationType: form.foundationType,
+				formSnapshot: form,
+				commercialBarLengthM: barLengthM,
+				pricingSnapshot: buildPricingSnapshot(),
+				createdAt: now,
+				updatedAt: now,
+			})
+			setEditingSavedId(id)
+			setEditingName(name)
+			setEditingCreatedAt(now)
+			Alert.alert(strings.calculator.save.title, strings.calculator.save.success)
+		},
+		[
+			buildPricingSnapshot,
+			domainResult,
+			editingCreatedAt,
+			editingSavedId,
+			form,
+			presented,
+			strings.calculator.save,
+		],
+	)
+
+	const handleSharePress = useCallback(() => {
+		if (!presented || !domainResult) {
+			Alert.alert(strings.calculator.save.title, strings.calculator.save.blockedStale)
+			return
+		}
+		const report = buildFoundationExportReport({
+			result: domainResult,
+			presented,
+			formSummaryLabels: buildFoundationFormSummaryLabels(form),
+			commercial,
+			pricing,
+			calculationName: editingName ?? undefined,
+		})
+		setExportReport(report)
+		setShareVisible(true)
+	}, [
+		commercial,
+		domainResult,
+		editingName,
+		form,
+		presented,
+		pricing,
+		strings.calculator.save,
+	])
 
 	return (
 		<KeyboardAvoidingView
@@ -161,6 +451,9 @@ function FoundationCalculatorBody({
 				</Pressable>
 
 				<Text style={styles.title}>{title}</Text>
+				{editingName ? (
+					<Text style={styles.savedName}>{editingName}</Text>
+				) : null}
 
 				<SectionCard title={strings.calculator.sections.scheme}>
 					<FoundationScheme draft={schemeDraft} />
@@ -190,7 +483,12 @@ function FoundationCalculatorBody({
 					) : null}
 				</SectionCard>
 
-				<SectionCard title={strings.calculator.sections.reinforcement}>
+				<CollapsibleSectionCard
+					title={strings.calculator.sections.reinforcement}
+					expanded={reinforcementExpanded}
+					onToggle={() => setReinforcementExpanded((value) => !value)}
+					collapsedHint={strings.calculator.reinforcementCollapseHint}
+				>
 					{foundationType === 'strip' ? (
 						<StripReinforcementFields
 							form={form}
@@ -212,7 +510,79 @@ function FoundationCalculatorBody({
 							updateForm={updateForm}
 						/>
 					) : null}
+				</CollapsibleSectionCard>
+
+				<SectionCard title={strings.calculator.sections.commercialBar}>
+					<Text style={styles.hint}>{strings.calculator.commercialBar.hint}</Text>
+					<ChipRow
+						options={[
+							{
+								id: '6',
+								label: strings.calculator.commercialBar.preset6,
+							},
+							{
+								id: '11.7',
+								label: strings.calculator.commercialBar.preset117,
+							},
+							{
+								id: '12',
+								label: strings.calculator.commercialBar.preset12,
+							},
+							{
+								id: 'custom',
+								label: strings.calculator.commercialBar.custom,
+							},
+						]}
+						selectedId={form.commercialBarLengthPreset}
+						onSelect={(id: CommercialBarLengthPresetId) =>
+							updateForm({ commercialBarLengthPreset: id })
+						}
+					/>
+					{form.commercialBarLengthPreset === 'custom' ? (
+						<DimensionField
+							label={strings.calculator.commercialBar.customLabel}
+							unit="м"
+							value={form.commercialBarLengthCustomM}
+							onChangeText={(commercialBarLengthCustomM) =>
+								updateForm({ commercialBarLengthCustomM })
+							}
+						/>
+					) : null}
 				</SectionCard>
+
+				<CollapsibleSectionCard
+					title={strings.calculator.sections.pricing}
+					expanded={pricingExpanded}
+					onToggle={() => setPricingExpanded((value) => !value)}
+					collapsedHint={strings.calculator.pricing.collapseHint}
+				>
+					<View style={styles.row}>
+						<DimensionField
+							label={strings.calculator.fields.concretePricePerM3}
+							unit="₽"
+							value={form.concretePricePerM3}
+							onChangeText={(concretePricePerM3) =>
+								updateForm({ concretePricePerM3 })
+							}
+						/>
+						<DimensionField
+							label={strings.calculator.fields.generalRebarPricePerKg}
+							unit="₽"
+							value={form.generalRebarPricePerKg}
+							onChangeText={(generalRebarPricePerKg) =>
+								updateForm({ generalRebarPricePerKg })
+							}
+						/>
+						<DimensionField
+							label={strings.calculator.fields.formworkPricePerM2}
+							unit="₽"
+							value={form.formworkPricePerM2}
+							onChangeText={(formworkPricePerM2) =>
+								updateForm({ formworkPricePerM2 })
+							}
+						/>
+					</View>
+				</CollapsibleSectionCard>
 
 				<SectionCard title={strings.calculator.sections.reserve}>
 					<ChipRow
@@ -270,11 +640,68 @@ function FoundationCalculatorBody({
 								getAnalyticsService().track('explanation_opened')
 							}
 						}}
+						footer={
+							<View style={styles.actionsRow}>
+								<Pressable
+									accessibilityRole="button"
+									onPress={() => {
+										if (!presented) {
+											Alert.alert(
+												strings.calculator.save.title,
+												strings.calculator.save.blockedStale,
+											)
+											return
+										}
+										setSavePromptVisible(true)
+									}}
+									style={({ pressed }) => [
+										styles.actionLink,
+										pressed && styles.pressed,
+									]}
+								>
+									<Text style={styles.actionLinkText}>
+										{strings.calculator.actions.save}
+									</Text>
+								</Pressable>
+								<Text style={styles.actionSep}>|</Text>
+								<Pressable
+									accessibilityRole="button"
+									onPress={handleSharePress}
+									style={({ pressed }) => [
+										styles.actionLink,
+										pressed && styles.pressed,
+									]}
+								>
+									<Text style={styles.actionLinkText}>
+										{strings.calculator.actions.share}
+									</Text>
+								</Pressable>
+							</View>
+						}
 					/>
 				) : null}
 
 				<Text style={styles.disclaimer}>{strings.calculator.disclaimer}</Text>
 			</ScreenContainer>
+
+			<NamePromptModal
+				visible={savePromptVisible}
+				title={strings.calculator.save.title}
+				label={strings.calculator.save.nameLabel}
+				initialValue={editingName ?? defaultSaveName}
+				confirmLabel={strings.calculator.save.confirm}
+				cancelLabel={strings.calculator.save.cancel}
+				onCancel={() => setSavePromptVisible(false)}
+				onConfirm={(name) => {
+					void handleSaveConfirm(name)
+				}}
+			/>
+
+			<ShareExportSheet
+				visible={shareVisible}
+				report={exportReport}
+				onClose={() => setShareVisible(false)}
+			/>
 		</KeyboardAvoidingView>
 	)
 }
@@ -645,6 +1072,11 @@ const styles = StyleSheet.create({
 	title: {
 		...typography.title,
 		color: colors.textPrimary,
+		marginBottom: spacing.sm,
+	},
+	savedName: {
+		...typography.caption,
+		color: colors.textSecondary,
 		marginBottom: spacing.md,
 	},
 	chipLabel: {
@@ -679,5 +1111,29 @@ const styles = StyleSheet.create({
 		color: colors.textSecondary,
 		marginTop: spacing.lg,
 		marginBottom: spacing.md,
+	},
+	actionsRow: {
+		alignItems: 'center',
+		flexDirection: 'row',
+		flexWrap: 'wrap',
+		gap: spacing.sm,
+		marginTop: spacing.md,
+	},
+	actionLink: {
+		minHeight: 44,
+		justifyContent: 'center',
+		paddingHorizontal: spacing.xs,
+	},
+	actionLinkText: {
+		...typography.caption,
+		color: colors.accent,
+		fontWeight: '600',
+	},
+	actionSep: {
+		...typography.caption,
+		color: colors.textSecondary,
+	},
+	pressed: {
+		opacity: 0.75,
 	},
 })

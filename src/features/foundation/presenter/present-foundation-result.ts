@@ -1,10 +1,13 @@
 /**
  * Foundation presenter — domain result → PresentedResult.
  * No domain formulas; presentation rounding only.
+ * Optional commercial / pricing overlays enrich purchase sections.
  */
 import type {
+	CommercialRebarBreakdown,
 	FoundationCalculationErrorCode,
 	FoundationCalculationResult,
+	FoundationPricingResult,
 	ReinforcementBreakdown,
 	TraceStep,
 } from '@/domain/foundation'
@@ -21,6 +24,13 @@ import type {
 	PresentedResultSection,
 } from '@/presentation/presented-result'
 import type { ParseDecimalInputErrorCode } from '@/units/parse-decimal-input'
+
+export interface PresentFoundationOptions {
+	/** Commercial bar equivalents for purchase wording (null = omit). */
+	commercial?: CommercialRebarBreakdown | null
+	/** Optional material pricing result (null = omit section). */
+	pricing?: FoundationPricingResult | null
+}
 
 export function mapFieldError(code: ParseDecimalInputErrorCode): string {
 	const errors = t().calculator.errors.field
@@ -101,11 +111,22 @@ function formatArea(m2: number): string {
 	})
 }
 
+function formatMoney(rub: number): string {
+	return formatNumber(rub, {
+		maximumFractionDigits: 0,
+		minimumFractionDigits: 0,
+	})
+}
+
 /** Builds the shared PresentedResult shell from foundation domain output. */
 export function presentFoundationResult(
 	result: FoundationCalculationResult,
+	options: PresentFoundationOptions = {},
 ): PresentedResult {
 	const strings = t().calculator
+	const commercial = options.commercial ?? null
+	const pricing = options.pricing ?? null
+
 	const finalLabel = formatVolume(result.finalConcreteVolumeM3)
 	const baseLabel = formatVolume(result.baseConcreteVolumeM3)
 	const reserveVolLabel = formatVolume(result.reserveConcreteVolumeM3)
@@ -134,7 +155,13 @@ export function presentFoundationResult(
 	const sections: PresentedResultSection[] = []
 
 	if (result.reinforcement) {
-		sections.push(buildReinforcementSection(result.reinforcement, strings))
+		sections.push(
+			buildReinforcementSection(result.reinforcement, commercial, strings),
+		)
+	}
+
+	if (commercial && commercial.items.length > 0) {
+		sections.push(buildPurchaseSection(commercial, strings))
 	}
 
 	sections.push({
@@ -167,10 +194,14 @@ export function presentFoundationResult(
 		],
 	})
 
+	if (pricing && (pricing.lines.length > 0 || pricing.missing.length > 0)) {
+		sections.push(buildPricingSection(pricing, strings))
+	}
+
 	const userWarnings = mapUserFacingWarnings(result.warnings, strings)
 
 	return {
-		resultKey: `foundation-${result.foundationType}-${result.finalConcreteVolumeMm3}-${result.formworkAreaMm2}`,
+		resultKey: `foundation-${result.foundationType}-${result.finalConcreteVolumeMm3}-${result.formworkAreaMm2}-${commercial?.commercialBarLengthM ?? 'none'}`,
 		heroHeading: strings.result.heroHeading,
 		heroValue: finalLabel,
 		heroUnit: strings.result.heroUnit,
@@ -184,16 +215,38 @@ export function presentFoundationResult(
 
 function buildReinforcementSection(
 	rebar: ReinforcementBreakdown,
+	commercial: CommercialRebarBreakdown | null,
 	strings: ReturnType<typeof t>['calculator'],
 ): PresentedResultSection {
-	const lines: PresentedResultLine[] = rebar.items.map((item) => ({
-		id: `rebar-${item.diameterMm}`,
-		text: interpolate(strings.result.rebarByDiameter, {
-			diameter: formatNumber(item.diameterMm, { maximumFractionDigits: 0 }),
-			length: formatLengthM(item.lengthM),
-			mass: formatMass(item.massKg),
-		}),
-	}))
+	const commercialByDiameter = new Map(
+		(commercial?.items ?? []).map((item) => [item.diameterMm, item]),
+	)
+
+	const lines: PresentedResultLine[] = []
+
+	for (const item of rebar.items) {
+		lines.push({
+			id: `rebar-${item.diameterMm}`,
+			text: interpolate(strings.result.rebarByDiameter, {
+				diameter: formatNumber(item.diameterMm, { maximumFractionDigits: 0 }),
+				length: formatLengthM(item.lengthM),
+				mass: formatMass(item.massKg),
+			}),
+		})
+
+		const equiv = commercialByDiameter.get(item.diameterMm)
+		if (equiv) {
+			lines.push({
+				id: `rebar-equiv-${item.diameterMm}`,
+				text: interpolate(strings.result.rebarBarEquivalent, {
+					count: formatNumber(equiv.barEquivalentCount, {
+						maximumFractionDigits: 0,
+					}),
+					barLength: formatLengthM(equiv.commercialBarLengthM),
+				}),
+			})
+		}
+	}
 
 	lines.push({
 		id: 'rebar-total-mass',
@@ -205,6 +258,159 @@ function buildReinforcementSection(
 	return {
 		id: 'reinforcement',
 		title: strings.result.rebarTitle,
+		lines,
+	}
+}
+
+/** Detailed purchase equivalents + no-cutting disclaimer. */
+function buildPurchaseSection(
+	commercial: CommercialRebarBreakdown,
+	strings: ReturnType<typeof t>['calculator'],
+): PresentedResultSection {
+	const lines: PresentedResultLine[] = []
+
+	for (const item of commercial.items) {
+		lines.push({
+			id: `purchase-head-${item.diameterMm}`,
+			text: interpolate(strings.result.purchaseBarLine, {
+				diameter: formatNumber(item.diameterMm, { maximumFractionDigits: 0 }),
+			}),
+		})
+		lines.push({
+			id: `purchase-calc-${item.diameterMm}`,
+			text: interpolate(strings.result.purchaseCalculated, {
+				length: formatLengthM(item.calculatedLengthM),
+				mass: formatMass(item.calculatedMassKg),
+			}),
+		})
+		lines.push({
+			id: `purchase-equiv-${item.diameterMm}`,
+			text: interpolate(strings.result.purchaseEquivalent, {
+				count: formatNumber(item.barEquivalentCount, {
+					maximumFractionDigits: 0,
+				}),
+				barLength: formatLengthM(item.commercialBarLengthM),
+				commercialLength: formatLengthM(item.commercialLengthM),
+			}),
+		})
+		lines.push({
+			id: `purchase-mass-${item.diameterMm}`,
+			text: interpolate(strings.result.purchaseEquivalentMass, {
+				mass: formatMass(item.commercialEquivalentMassKg),
+			}),
+		})
+		lines.push({
+			id: `purchase-excess-${item.diameterMm}`,
+			text: interpolate(strings.result.purchaseExcess, {
+				excess: formatLengthM(item.equivalentExcessLengthM),
+			}),
+		})
+	}
+
+	lines.push({
+		id: 'purchase-disclaimer',
+		text: strings.result.purchaseDisclaimer,
+	})
+
+	return {
+		id: 'purchase',
+		title: strings.result.purchaseTitle,
+		lines,
+	}
+}
+
+function buildPricingSection(
+	pricing: FoundationPricingResult,
+	strings: ReturnType<typeof t>['calculator'],
+): PresentedResultSection {
+	const lines: PresentedResultLine[] = []
+
+	for (const line of pricing.lines) {
+		if (line.kind === 'concrete') {
+			lines.push({
+				id: line.id,
+				text: interpolate(strings.result.pricingConcrete, {
+					total: formatMoney(line.totalRub),
+					qty: formatVolume(line.quantity),
+					unit: formatMoney(line.unitPrice),
+				}),
+			})
+			continue
+		}
+
+		if (line.kind === 'rebar-calculated') {
+			lines.push({
+				id: line.id,
+				text: interpolate(strings.result.pricingRebarCalculated, {
+					diameter: formatNumber(line.diameterMm ?? 0, {
+						maximumFractionDigits: 0,
+					}),
+					total: formatMoney(line.totalRub),
+					qty: formatMass(line.quantity),
+					unit: formatMoney(line.unitPrice),
+				}),
+			})
+			continue
+		}
+
+		if (line.kind === 'rebar-commercial') {
+			lines.push({
+				id: line.id,
+				text: interpolate(strings.result.pricingRebarCommercial, {
+					diameter: formatNumber(line.diameterMm ?? 0, {
+						maximumFractionDigits: 0,
+					}),
+					total: formatMoney(line.totalRub),
+					qty: formatMass(line.quantity),
+					unit: formatMoney(line.unitPrice),
+				}),
+			})
+			continue
+		}
+
+		if (line.kind === 'formwork') {
+			lines.push({
+				id: line.id,
+				text: interpolate(strings.result.pricingFormwork, {
+					total: formatMoney(line.totalRub),
+					qty: formatArea(line.quantity),
+					unit: formatMoney(line.unitPrice),
+				}),
+			})
+		}
+	}
+
+	if (pricing.purchaseOrientedTotalRub !== null) {
+		lines.push({
+			id: 'pricing-purchase-total',
+			text: interpolate(strings.result.pricingPurchaseTotal, {
+				total: formatMoney(pricing.purchaseOrientedTotalRub),
+			}),
+		})
+	}
+
+	for (const missing of pricing.missing) {
+		if (missing === 'concrete') {
+			lines.push({
+				id: 'pricing-missing-concrete',
+				text: strings.result.pricingMissingConcrete,
+			})
+		} else if (missing === 'rebar') {
+			lines.push({
+				id: 'pricing-missing-rebar',
+				text: strings.result.pricingMissingRebar,
+			})
+		} else if (missing === 'formwork') {
+			lines.push({
+				id: 'pricing-missing-formwork',
+				text: strings.result.pricingMissingFormwork,
+			})
+		}
+	}
+
+	return {
+		id: 'pricing',
+		title: strings.result.pricingTitle,
 		lines,
 	}
 }

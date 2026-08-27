@@ -25,6 +25,8 @@ export type StripModeId = 'total-length' | 'rectangular-outer'
 export type ColumnShapeId = 'rectangular' | 'circular'
 export type ReservePresetId = '0' | '5' | '10' | '15' | 'custom'
 export type SlabLayersId = '1' | '2'
+/** UI preset for commercial rebar stock length (metres as labels). */
+export type CommercialBarLengthPresetId = '6' | '11.7' | '12' | 'custom'
 
 export interface FoundationFormValues {
 	foundationType: FoundationTypeId
@@ -59,6 +61,19 @@ export interface FoundationFormValues {
 	columnTieDiameterMm: string
 	columnTieSpacingMm: string
 	columnCoverMm: string
+	/**
+	 * Commercial bar length preset for purchase equivalents.
+	 * Not part of FoundationCalculationInput — presentation / purchase only.
+	 */
+	commercialBarLengthPreset: CommercialBarLengthPresetId
+	/** Custom commercial bar length draft (metres) when preset is 'custom'. */
+	commercialBarLengthCustomM: string
+	/** Optional RUB/m³ draft — empty means price omitted. */
+	concretePricePerM3: string
+	/** Optional RUB/kg draft for all diameters — empty means omitted. */
+	generalRebarPricePerKg: string
+	/** Optional RUB/m² draft — empty means omitted. */
+	formworkPricePerM2: string
 }
 
 /** Keys that can show field-level validation errors. */
@@ -129,6 +144,11 @@ const SHARED_DEFAULTS = {
 	columnTieDiameterMm: String(DEFAULT_STIRRUP_DIAMETER_MM),
 	columnTieSpacingMm: String(DEFAULT_SPACING_MM),
 	columnCoverMm: String(DEFAULT_COVER_MM),
+	commercialBarLengthPreset: '12' as CommercialBarLengthPresetId,
+	commercialBarLengthCustomM: '12',
+	concretePricePerM3: '',
+	generalRebarPricePerKg: '',
+	formworkPricePerM2: '',
 }
 
 /** Builds editable defaults for a foundation type (not engineering advice). */
@@ -590,4 +610,90 @@ export function tryParseDraftNumber(
 		allowZero: options.allowZero ?? false,
 	})
 	return parsed.ok ? parsed.value : null
+}
+
+/**
+ * Resolves commercial bar length (metres) from preset chips or custom draft.
+ * Accepts comma decimals in the custom field. Returns null when invalid.
+ */
+export function resolveCommercialBarLengthM(
+	form: FoundationFormValues,
+): number | null {
+	if (form.commercialBarLengthPreset !== 'custom') {
+		const preset = Number(form.commercialBarLengthPreset)
+		return Number.isFinite(preset) && preset > 0 ? preset : null
+	}
+
+	const parsed = parseUserDecimalNumber(form.commercialBarLengthCustomM, {
+		allowZero: false,
+	})
+	return parsed.ok ? parsed.value : null
+}
+
+/**
+ * Optional money draft: blank → null (omit), valid non-negative → number,
+ * invalid → error code for field-level UI.
+ */
+export type OptionalPriceParseResult =
+	| { ok: true; value: number | null }
+	| { ok: false; code: ParseDecimalInputErrorCode }
+
+export function parseOptionalPrice(draft: string): OptionalPriceParseResult {
+	const trimmed = draft.trim()
+	if (trimmed.length === 0) {
+		return { ok: true, value: null }
+	}
+
+	const parsed = parseUserDecimalNumber(trimmed, { allowZero: true })
+	if (!parsed.ok) {
+		return parsed
+	}
+
+	return { ok: true, value: parsed.value }
+}
+
+/** Field keys used by the optional pricing draft (presentation only). */
+export type FoundationPricingDraftFieldKey =
+	| 'concretePricePerM3'
+	| 'generalRebarPricePerKg'
+	| 'formworkPricePerM2'
+
+/**
+ * Parses optional price drafts for presentation / pricing domain input.
+ * Does NOT feed into FoundationCalculationInput.
+ */
+export interface FoundationPricingDraft {
+	concretePricePerM3: number | null
+	generalRebarPricePerKg: number | null
+	formworkPricePerM2: number | null
+	errors: Partial<
+		Record<FoundationPricingDraftFieldKey, ParseDecimalInputErrorCode>
+	>
+}
+
+export function parseFoundationPricingDraft(
+	form: FoundationFormValues,
+): FoundationPricingDraft {
+	const errors: FoundationPricingDraft['errors'] = {}
+
+	const concrete = parseOptionalPrice(form.concretePricePerM3)
+	const rebar = parseOptionalPrice(form.generalRebarPricePerKg)
+	const formwork = parseOptionalPrice(form.formworkPricePerM2)
+
+	if (!concrete.ok) {
+		errors.concretePricePerM3 = concrete.code
+	}
+	if (!rebar.ok) {
+		errors.generalRebarPricePerKg = rebar.code
+	}
+	if (!formwork.ok) {
+		errors.formworkPricePerM2 = formwork.code
+	}
+
+	return {
+		concretePricePerM3: concrete.ok ? concrete.value : null,
+		generalRebarPricePerKg: rebar.ok ? rebar.value : null,
+		formworkPricePerM2: formwork.ok ? formwork.value : null,
+		errors,
+	}
 }
