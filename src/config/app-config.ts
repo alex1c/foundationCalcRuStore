@@ -24,6 +24,11 @@ export const appConfig = {
 
 	/** Human display name — must match app.config.ts `name`. */
 	displayName: 'Калькулятор фундамента',
+	/** Public HTTPS privacy policy URL — enable before RuStore submission. */
+	privacyPolicyUrl: '',
+
+	/** Support contact — fill before release (see docs/RELEASE_PREP.md). */
+	supportEmail: '',
 } as const
 
 export type SupportedLocale = (typeof appConfig.supportedLocales)[number]

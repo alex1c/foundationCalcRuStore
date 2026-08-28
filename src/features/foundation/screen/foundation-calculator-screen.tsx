@@ -20,6 +20,12 @@ import {
 	type FoundationTypeId,
 } from '@/domain/foundation'
 import {
+	buildCalculationCompletedParams,
+	hasPricingInput,
+	mapCommercialBarLength,
+	mapFoundationType,
+} from '@/features/foundation/analytics/foundation-analytics-params'
+import {
 	createDefaultForm,
 	parseFoundationForm,
 	parseFoundationPricingDraft,
@@ -58,6 +64,12 @@ import { t } from '@/i18n'
 import type { ExportReport } from '@/export'
 import type { PresentedResult } from '@/presentation/presented-result'
 import { getAnalyticsService } from '@/services/analytics'
+import {
+	enterSensitiveAdWorkflow,
+	exitSensitiveAdWorkflow,
+	onCalculationCompletedForAds,
+} from '@/services/ads/interstitial-coordinator'
+import { ResultBanner } from '@/services/ads/result-banner'
 import { CollapsibleSectionCard } from '@/ui/cards/collapsible-section-card'
 import { SectionCard } from '@/ui/cards/section-card'
 import { DimensionField } from '@/ui/inputs/dimension-field'
@@ -131,6 +143,18 @@ function FoundationCalculatorBody({
 	const [savePromptVisible, setSavePromptVisible] = useState(false)
 	const [shareVisible, setShareVisible] = useState(false)
 	const [exportReport, setExportReport] = useState<ExportReport | null>(null)
+	const [openedFromHistory, setOpenedFromHistory] = useState(Boolean(savedId))
+
+	// Block fullscreen ads while save/share modals are open.
+	useEffect(() => {
+		if (!savePromptVisible && !shareVisible) {
+			return
+		}
+		enterSensitiveAdWorkflow()
+		return () => {
+			exitSensitiveAdWorkflow()
+		}
+	}, [savePromptVisible, shareVisible])
 
 	// Load remembered settings into empty price / bar-length fields once.
 	// Skip when opening a saved snapshot — that snapshot is authoritative.
@@ -194,6 +218,7 @@ function FoundationCalculatorBody({
 			setDomainResult(null)
 			setCommercial(null)
 			setPricing(null)
+			setOpenedFromHistory(true)
 		})()
 		return () => {
 			cancelled = true
@@ -205,7 +230,12 @@ function FoundationCalculatorBody({
 		const analytics = getAnalyticsService()
 		analytics.screen('calculator')
 		analytics.track('calculator_opened')
+		analytics.track('foundation_type_selected', {
+			foundation_type: mapFoundationType(foundationType),
+		})
 	}, [foundationType])
+
+	const calculationSource = openedFromHistory ? 'history' : 'calculator'
 
 	const invalidateResult = useCallback(() => {
 		setPresented(null)
@@ -245,6 +275,8 @@ function FoundationCalculatorBody({
 	}, [title])
 
 	const handleCalculate = useCallback(() => {
+		getAnalyticsService().track('calculation_started')
+
 		const parsed = parseFoundationForm(form)
 		if (!parsed.ok) {
 			setFieldErrors(parsed.errors)
@@ -316,8 +348,29 @@ function FoundationCalculatorBody({
 		setPricing(pricingResult)
 		setPresented(nextPresented)
 		setExplanationExpanded(false)
-		getAnalyticsService().track('calculation_completed')
-	}, [form, invalidateResult])
+
+		const analytics = getAnalyticsService()
+		analytics.track(
+			'calculation_completed',
+			buildCalculationCompletedParams(form, outcome.result, calculationSource),
+		)
+		if (outcome.result.reinforcement) {
+			analytics.track('reinforcement_enabled')
+		}
+		if (hasPricingInput(form)) {
+			analytics.track('pricing_used')
+		}
+		analytics.track('commercial_rebar_length_used', {
+			commercial_bar_length: mapCommercialBarLength(
+				form.commercialBarLengthPreset,
+			),
+		})
+
+		// Result is already set — interstitial is optional and never blocks UI.
+		queueMicrotask(() => {
+			void onCalculationCompletedForAds()
+		})
+	}, [calculationSource, form, invalidateResult])
 
 	const handleReset = useCallback(() => {
 		setForm(createDefaultForm(foundationType))
@@ -379,6 +432,10 @@ function FoundationCalculatorBody({
 					updatedAt: now,
 				})
 				setEditingName(name)
+				getAnalyticsService().track('calculation_saved', {
+					foundation_type: mapFoundationType(form.foundationType),
+					source: calculationSource,
+				})
 				Alert.alert(strings.calculator.save.title, strings.calculator.save.updateSuccess)
 				return
 			}
@@ -397,10 +454,15 @@ function FoundationCalculatorBody({
 			setEditingSavedId(id)
 			setEditingName(name)
 			setEditingCreatedAt(now)
+			getAnalyticsService().track('calculation_saved', {
+				foundation_type: mapFoundationType(form.foundationType),
+				source: calculationSource,
+			})
 			Alert.alert(strings.calculator.save.title, strings.calculator.save.success)
 		},
 		[
 			buildPricingSnapshot,
+			calculationSource,
 			domainResult,
 			editingCreatedAt,
 			editingSavedId,
@@ -424,6 +486,7 @@ function FoundationCalculatorBody({
 			calculationName: editingName ?? undefined,
 		})
 		setExportReport(report)
+		getAnalyticsService().track('share_opened')
 		setShareVisible(true)
 	}, [
 		commercial,
@@ -678,6 +741,15 @@ function FoundationCalculatorBody({
 								</Pressable>
 							</View>
 						}
+					/>
+				) : null}
+
+				{presented ? (
+					<ResultBanner
+						mode="calculator"
+						placement="result_banner"
+						resultKey={presented.resultKey}
+						visible
 					/>
 				) : null}
 

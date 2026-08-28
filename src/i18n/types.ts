@@ -290,5 +290,12 @@ export interface TranslationTree {
 			exportFailed: string
 			restoreFailed: string
 		}
+		aboutTitle: string
+		versionLabel: string
+		privacyPolicy: string
+		privacyPolicyPending: string
+		support: string
+		supportPending: string
+		disclaimer: string
 	}
 }

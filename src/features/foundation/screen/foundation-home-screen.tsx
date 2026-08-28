@@ -1,12 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useEffect } from 'react'
 import { useRouter } from 'expo-router'
 import { ScreenContainer } from '@/components/screen-container'
 import type { FoundationTypeId } from '@/domain/foundation'
+import { mapFoundationType } from '@/features/foundation/analytics/foundation-analytics-params'
 import {
 	getLastFoundationType,
 	setLastFoundationType,
 } from '@/features/foundation/session'
 import { t } from '@/i18n'
+import { getAnalyticsService } from '@/services/analytics'
 import { colors, radii, spacing, typography } from '@/theme'
 
 interface TypeCardProps {
@@ -59,6 +62,9 @@ export function FoundationHomeScreen() {
 
 	const openType = (type: FoundationTypeId) => {
 		setLastFoundationType(type)
+		getAnalyticsService().track('foundation_type_selected', {
+			foundation_type: mapFoundationType(type),
+		})
 		router.push({
 			pathname: '/calculator',
 			params: { type },
@@ -67,6 +73,7 @@ export function FoundationHomeScreen() {
 
 	return (
 		<ScreenContainer scroll>
+			<HomeScreenEffects />
 			<View style={styles.toolbar}>
 				<Pressable
 					accessibilityRole="button"
@@ -112,6 +119,14 @@ export function FoundationHomeScreen() {
 			/>
 		</ScreenContainer>
 	)
+}
+
+/** Fires home screen analytics once on mount. */
+function HomeScreenEffects() {
+	useEffect(() => {
+		getAnalyticsService().screen('home')
+	}, [])
+	return null
 }
 
 const styles = StyleSheet.create({

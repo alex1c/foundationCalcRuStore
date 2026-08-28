@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
 	ActivityIndicator,
 	Alert,
@@ -15,6 +15,10 @@ import {
 } from '@/export'
 import { t } from '@/i18n'
 import { getAnalyticsService, getShareService } from '@/services'
+import {
+	enterSensitiveAdWorkflow,
+	exitSensitiveAdWorkflow,
+} from '@/services/ads/interstitial-coordinator'
 import { colors, radii, spacing, typography } from '@/theme'
 
 export interface ShareExportSheetProps {
@@ -35,6 +39,16 @@ export function ShareExportSheet({
 	const strings = t().calculator.share
 	const [busy, setBusy] = useState(false)
 	const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+	useEffect(() => {
+		if (!visible) {
+			return
+		}
+		enterSensitiveAdWorkflow()
+		return () => {
+			exitSensitiveAdWorkflow()
+		}
+	}, [visible])
 
 	const handleClose = () => {
 		if (busy) {
@@ -108,6 +122,7 @@ export function ShareExportSheet({
 			}
 
 			generationCompleted = true
+			getAnalyticsService().track('pdf_exported')
 
 			const outcome = await getShareService().sharePdf(generated.uri)
 			if (outcome.status === 'failed') {

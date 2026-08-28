@@ -22,6 +22,8 @@ import {
 	type SavedCalculation,
 } from '@/features/foundation/persistence'
 import { t } from '@/i18n'
+import { getAnalyticsService } from '@/services/analytics'
+import { mapFoundationType } from '@/features/foundation/analytics/foundation-analytics-params'
 import { NamePromptModal } from '@/ui/overlays/name-prompt-modal'
 import { colors, radii, spacing, typography } from '@/theme'
 
@@ -71,11 +73,17 @@ export function FoundationHistoryScreen() {
 
 	useFocusEffect(
 		useCallback(() => {
+			getAnalyticsService().screen('history')
+			getAnalyticsService().track('history_opened')
 			void reload()
 		}, [reload]),
 	)
 
 	const openCalculation = (item: SavedCalculation) => {
+		getAnalyticsService().track('saved_calculation_opened', {
+			foundation_type: mapFoundationType(item.foundationType),
+			source: 'history',
+		})
 		router.push({
 			pathname: '/calculator',
 			params: {

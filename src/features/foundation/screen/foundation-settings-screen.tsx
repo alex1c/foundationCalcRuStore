@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState } from 'react'
 import {
 	ActivityIndicator,
 	Alert,
+	Linking,
 	Pressable,
 	StyleSheet,
 	Text,
 	View,
 } from 'react-native'
 import { useRouter } from 'expo-router'
+import Constants from 'expo-constants'
 import * as DocumentPicker from 'expo-document-picker'
 import {
 	backupFileName,
@@ -20,6 +22,7 @@ import {
 	restoreBackupReplaceAll,
 	serializeBackup,
 } from '@/backup'
+import { appConfig, FOUNDATION_VERSION } from '@/config/app-config'
 import { ScreenContainer } from '@/components/screen-container'
 import {
 	getSettings,
@@ -28,6 +31,11 @@ import {
 	type CommercialBarLengthPreset,
 } from '@/features/foundation/persistence'
 import { t } from '@/i18n'
+import { getAnalyticsService } from '@/services/analytics'
+import {
+	enterSensitiveAdWorkflow,
+	exitSensitiveAdWorkflow,
+} from '@/services/ads/interstitial-coordinator'
 import { shareLocalFile, writeCacheFile } from '@/services/files'
 import { SectionCard } from '@/ui/cards/section-card'
 import { DimensionField } from '@/ui/inputs/dimension-field'
@@ -78,6 +86,7 @@ export function FoundationSettingsScreen() {
 	const [savedFlash, setSavedFlash] = useState(false)
 
 	useEffect(() => {
+		getAnalyticsService().screen('settings')
 		void (async () => {
 			const loaded = await getSettings()
 			setSettings(loaded)
@@ -115,6 +124,7 @@ export function FoundationSettingsScreen() {
 		if (busy) {
 			return
 		}
+		enterSensitiveAdWorkflow()
 		setBusy(strings.settings.backupExportBusy)
 		try {
 			const backup = await buildBackupFromDb()
@@ -125,6 +135,9 @@ export function FoundationSettingsScreen() {
 				mimeType: 'application/json',
 				dialogTitle: strings.settings.backupExport,
 			})
+			if (shared === 'shared') {
+				getAnalyticsService().track('backup_exported')
+			}
 			if (shared === 'failed' || shared === 'unavailable') {
 				Alert.alert(
 					strings.settings.backupTitle,
@@ -138,6 +151,7 @@ export function FoundationSettingsScreen() {
 			)
 		} finally {
 			setBusy(null)
+			exitSensitiveAdWorkflow()
 		}
 	}, [busy, strings.settings])
 
@@ -145,6 +159,8 @@ export function FoundationSettingsScreen() {
 		if (busy) {
 			return
 		}
+		enterSensitiveAdWorkflow()
+		let awaitingConfirmation = false
 		try {
 			const picked = await DocumentPicker.getDocumentAsync({
 				type: ['application/json', 'public.json', '*/*'],
@@ -155,6 +171,7 @@ export function FoundationSettingsScreen() {
 				return
 			}
 
+			getAnalyticsService().track('backup_restore_started')
 			setBusy(strings.settings.backupRestoreBusy)
 			const response = await fetch(picked.assets[0].uri)
 			const raw = await response.text()
@@ -163,6 +180,7 @@ export function FoundationSettingsScreen() {
 			try {
 				parsed = JSON.parse(raw)
 			} catch {
+				getAnalyticsService().track('backup_restore_failed')
 				Alert.alert(
 					strings.settings.backupTitle,
 					strings.settings.errors.unsupported,
@@ -172,6 +190,7 @@ export function FoundationSettingsScreen() {
 
 			const migrated = migrateBackupToCurrentVersion(parsed)
 			if (!migrated.ok) {
+				getAnalyticsService().track('backup_restore_failed')
 				Alert.alert(
 					strings.settings.backupTitle,
 					strings.settings.errors.unsupported,
@@ -181,6 +200,7 @@ export function FoundationSettingsScreen() {
 
 			const preview = backupPreviewCounts(migrated.backup)
 			setBusy(null)
+			awaitingConfirmation = true
 
 			Alert.alert(
 				strings.settings.backupPreviewTitle,
@@ -193,7 +213,13 @@ export function FoundationSettingsScreen() {
 					strings.settings.backupReplaceWarning,
 				].join('\n'),
 				[
-					{ text: strings.calculator.save.cancel, style: 'cancel' },
+					{
+						text: strings.calculator.save.cancel,
+						style: 'cancel',
+						onPress: () => {
+							exitSensitiveAdWorkflow()
+						},
+					},
 					{
 						text: strings.settings.backupConfirm,
 						style: 'destructive',
@@ -204,17 +230,20 @@ export function FoundationSettingsScreen() {
 									await restoreBackupReplaceAll(migrated.backup)
 									const reloaded = await getSettings()
 									setSettings(reloaded)
+									getAnalyticsService().track('backup_restore_completed')
 									Alert.alert(
 										strings.settings.backupTitle,
 										strings.settings.backupRestoreSuccess,
 									)
 								} catch {
+									getAnalyticsService().track('backup_restore_failed')
 									Alert.alert(
 										strings.settings.backupTitle,
 										strings.settings.errors.restoreFailed,
 									)
 								} finally {
 									setBusy(null)
+									exitSensitiveAdWorkflow()
 								}
 							})()
 						},
@@ -222,17 +251,42 @@ export function FoundationSettingsScreen() {
 				],
 			)
 		} catch {
+			getAnalyticsService().track('backup_restore_failed')
 			Alert.alert(
 				strings.settings.backupTitle,
 				strings.settings.errors.unsupported,
 			)
 			setBusy(null)
 		} finally {
-			setBusy((current) =>
-				current === strings.settings.backupRestoreBusy ? null : current,
-			)
+			if (!awaitingConfirmation) {
+				exitSensitiveAdWorkflow()
+			}
 		}
 	}, [busy, strings])
+
+	const appVersion =
+		Constants.expoConfig?.version ?? FOUNDATION_VERSION
+
+	const openPrivacyPolicy = useCallback(() => {
+		const url = appConfig.privacyPolicyUrl.trim()
+		if (!url) {
+			Alert.alert(
+				strings.settings.aboutTitle,
+				strings.settings.privacyPolicyPending,
+			)
+			return
+		}
+		void Linking.openURL(url)
+	}, [strings.settings.aboutTitle, strings.settings.privacyPolicyPending])
+
+	const openSupport = useCallback(() => {
+		const email = appConfig.supportEmail.trim()
+		if (!email) {
+			Alert.alert(strings.settings.aboutTitle, strings.settings.supportPending)
+			return
+		}
+		void Linking.openURL(`mailto:${email}`)
+	}, [strings.settings.aboutTitle, strings.settings.supportPending])
 
 	if (!settings) {
 		return (
@@ -342,6 +396,21 @@ export function FoundationSettingsScreen() {
 					</View>
 				) : null}
 			</SectionCard>
+
+			<SectionCard title={strings.settings.aboutTitle}>
+				<Text style={styles.aboutLine}>
+					{strings.settings.versionLabel}: {appVersion}
+				</Text>
+				<Text style={styles.aboutDisclaimer}>{strings.settings.disclaimer}</Text>
+				<SecondaryButton
+					label={strings.settings.privacyPolicy}
+					onPress={openPrivacyPolicy}
+				/>
+				<SecondaryButton
+					label={strings.settings.support}
+					onPress={openSupport}
+				/>
+			</SectionCard>
 		</ScreenContainer>
 	)
 }
@@ -382,5 +451,15 @@ const styles = StyleSheet.create({
 	busyLabel: {
 		...typography.caption,
 		color: colors.textSecondary,
+	},
+	aboutLine: {
+		...typography.body,
+		color: colors.textPrimary,
+		marginBottom: spacing.sm,
+	},
+	aboutDisclaimer: {
+		...typography.caption,
+		color: colors.textSecondary,
+		marginBottom: spacing.md,
 	},
 })

@@ -303,5 +303,14 @@ export const en: TranslationTree = {
 			exportFailed: 'Could not create the file. Try again.',
 			restoreFailed: 'Restore cancelled. Your data was not changed.',
 		},
+		aboutTitle: 'About',
+		versionLabel: 'Version',
+		privacyPolicy: 'Privacy policy',
+		privacyPolicyPending:
+			'The public privacy policy URL will be published before RuStore release.',
+		support: 'Support',
+		supportPending: 'Support contact will be added before publication.',
+		disclaimer:
+			'Estimates are indicative and do not replace professional foundation design.',
 	},
 }
