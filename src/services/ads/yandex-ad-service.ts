@@ -1,8 +1,10 @@
 import {
 	isBannerConfigured,
+	isInterstitialConfigured,
 	isProductBannerPlacement,
 	isRewardedConfigured,
 	resolveBannerAdUnitId,
+	resolveInterstitialAdUnitId,
 	resolveRewardedAdUnitId,
 	type RewardedPlacementId,
 } from '@/config/ads-config'
@@ -24,16 +26,21 @@ type LoadedRewarded = {
 /**
  * Yandex Mobile Ads adapter — native SDK isolated behind AdService.
  *
- * Phase 5C scope: initialize + rewarded load/show. Banner rendering uses
- * BannerView in `result-banner.tsx` (same package, still not imported by UI).
- * Interstitial / app-open intentionally stay unimplemented.
+ * Phase 6 scope: initialize + banner + interstitial + rewarded load/show.
+ * Banner rendering uses BannerView in `result-banner.tsx`.
  */
+type LoadedInterstitial = {
+	ad: import('yandex-mobile-ads').InterstitialAd
+}
+
 export class YandexAdService implements AdService {
 	private sdk: YandexMobileAdsModule | null = null
 	private initialized = false
 	private initializePromise: Promise<void> | null = null
 	private loadedRewarded: LoadedRewarded | null = null
 	private rewardedLoading = false
+	private loadedInterstitial: LoadedInterstitial | null = null
+	private interstitialLoading = false
 
 	private loadSdk(): YandexMobileAdsModule | null {
 		if (this.sdk) {
@@ -87,11 +94,79 @@ export class YandexAdService implements AdService {
 	}
 
 	async preloadInterstitial(): Promise<void> {
-		// Phase 5C policy: no interstitial monetization.
+		if (!isInterstitialConfigured() || this.interstitialLoading) {
+			return
+		}
+
+		if (this.loadedInterstitial) {
+			return
+		}
+
+		await this.initialize()
+		const sdk = this.loadSdk()
+		const adUnitId = resolveInterstitialAdUnitId()
+		if (!sdk || !adUnitId) {
+			return
+		}
+
+		this.interstitialLoading = true
+		try {
+			const loader = await sdk.InterstitialAdLoader.create()
+			const ad = await loader.loadAd({ adUnitId })
+			this.loadedInterstitial = { ad }
+		} catch {
+			this.loadedInterstitial = null
+			getAnalyticsService().track('ad_interstitial_failed', {
+				error_category: 'load',
+			})
+		} finally {
+			this.interstitialLoading = false
+		}
+	}
+
+	isInterstitialLoaded(): boolean {
+		return this.loadedInterstitial !== null
 	}
 
 	async showInterstitial(): Promise<AdShowResult> {
-		return { shown: false, reason: 'skipped' }
+		if (!this.loadedInterstitial) {
+			return { shown: false, reason: 'not_ready' }
+		}
+
+		const ad = this.loadedInterstitial.ad
+		this.loadedInterstitial = null
+
+		return new Promise<AdShowResult>((resolve) => {
+			let settled = false
+
+			const finish = (result: AdShowResult) => {
+				if (settled) {
+					return
+				}
+				settled = true
+				resolve(result)
+			}
+
+			ad.onAdShown = () => {}
+
+			ad.onAdFailedToShow = () => {
+				getAnalyticsService().track('ad_interstitial_failed', {
+					error_category: 'show',
+				})
+				finish({ shown: false, reason: 'error' })
+			}
+
+			ad.onAdDismissed = () => {
+				finish({ shown: true })
+			}
+
+			void ad.show().catch(() => {
+				getAnalyticsService().track('ad_interstitial_failed', {
+					error_category: 'show',
+				})
+				finish({ shown: false, reason: 'error' })
+			})
+		})
 	}
 
 	shouldShowBanner(placement: BannerPlacementId): boolean {

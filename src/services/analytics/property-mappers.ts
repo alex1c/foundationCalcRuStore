@@ -7,6 +7,11 @@
  * Asserts analytics params contain no dimension-like keys.
  * Used in tests — not a runtime firewall for production SDK payloads.
  */
+const ALLOWED_ANALYTICS_PARAM_KEYS = new Set([
+	// Categorical bar-length preset — not a user-entered dimension.
+	'commercial_bar_length',
+])
+
 export function assertNoRawDimensionParams(
 	params: Record<string, unknown> | undefined,
 ): void {
@@ -33,6 +38,9 @@ export function assertNoRawDimensionParams(
 	]
 
 	for (const key of Object.keys(params)) {
+		if (ALLOWED_ANALYTICS_PARAM_KEYS.has(key)) {
+			continue
+		}
 		const normalized = key.toLowerCase()
 		for (const fragment of forbidden) {
 			if (normalized.includes(fragment)) {

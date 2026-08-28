@@ -34,6 +34,10 @@ export class NoopAdService implements AdService {
 		return { shown: false, reason: 'skipped' }
 	}
 
+	isInterstitialLoaded(): boolean {
+		return false
+	}
+
 	async preloadRewarded(_placement: RewardedPlacementId): Promise<boolean> {
 		if (shouldLogDevNoop()) {
 			console.info('[AdService:noop] preloadRewarded skipped')

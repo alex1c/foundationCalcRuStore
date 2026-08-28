@@ -24,15 +24,20 @@ export type { AdPlacementId, BannerPlacementId, RewardedPlacementId }
 /**
  * Advertising boundary — UI depends on this interface, not on Yandex SDK types.
  *
- * Phase 5C: banner + rewarded foundation. Interstitial / app-open stay noop.
+ * Phase 6: banner + conservative interstitial + rewarded foundation.
  */
 export interface AdService {
 	/** Initializes the native ads SDK when available. Fail-open. */
 	initialize(): Promise<void>
 
-	/** Phase 5C: interstitial intentionally not monetized — always noop. */
+	/** Preloads interstitial when configured; fail-open. */
 	preloadInterstitial(): Promise<void>
+
+	/** Shows a preloaded interstitial when ready. */
 	showInterstitial(): Promise<AdShowResult>
+
+	/** Whether a preloaded interstitial is ready to show. */
+	isInterstitialLoaded(): boolean
 
 	/**
 	 * Preloads a rewarded ad for a placement.

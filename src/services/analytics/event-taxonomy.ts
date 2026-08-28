@@ -5,8 +5,21 @@
  * Never attach exact dimensions, free text, or calculation contents.
  */
 
+import type {
+	CommercialBarLengthAnalytics,
+	CalculationSourceAnalytics,
+	ColumnShapeAnalytics,
+	FoundationTypeAnalytics,
+	ReserveBucketAnalytics,
+	StripModeAnalytics,
+} from '@/features/foundation/analytics/foundation-analytics-params'
+
 /** Product screens tracked via `screen()`. */
-export type AnalyticsScreenName = 'calculator'
+export type AnalyticsScreenName =
+	| 'calculator'
+	| 'home'
+	| 'history'
+	| 'settings'
 
 /** Baseline calculator mode for ads / shared instrumentation. */
 export type ModeAnalyticsValue = 'calculator'
@@ -18,7 +31,7 @@ export type AdPlacementAnalyticsValue =
 	| 'dev_rewarded_test'
 	| 'future_pdf_reward'
 
-export type AdFormatAnalyticsValue = 'banner' | 'rewarded'
+export type AdFormatAnalyticsValue = 'banner' | 'rewarded' | 'interstitial'
 export type AdErrorCategoryAnalyticsValue = 'load' | 'show' | 'sdk' | 'unavailable'
 
 export type AnalyticsErrorCategory =
@@ -36,10 +49,38 @@ export type ShareChannelAnalyticsValue = 'sheet' | 'text' | 'pdf'
 export interface AnalyticsEventMap {
 	app_open: undefined
 	calculator_opened: undefined
-	calculation_completed: undefined
+	calculation_started: undefined
+	calculation_completed: {
+		foundation_type: FoundationTypeAnalytics
+		reserve_bucket: ReserveBucketAnalytics
+		reinforcement: boolean
+		has_pricing: boolean
+		commercial_bar_length: CommercialBarLengthAnalytics
+		source: CalculationSourceAnalytics
+		strip_mode?: StripModeAnalytics
+		column_shape?: ColumnShapeAnalytics
+	}
 	calculation_failed: {
 		error_category: AnalyticsErrorCategory
 	}
+	foundation_type_selected: {
+		foundation_type: FoundationTypeAnalytics
+	}
+	reinforcement_enabled: undefined
+	pricing_used: undefined
+	commercial_rebar_length_used: {
+		commercial_bar_length: CommercialBarLengthAnalytics
+	}
+	calculation_saved: {
+		foundation_type: FoundationTypeAnalytics
+		source: CalculationSourceAnalytics
+	}
+	history_opened: undefined
+	saved_calculation_opened: {
+		foundation_type: FoundationTypeAnalytics
+		source: 'history'
+	}
+	share_opened: undefined
 	explanation_opened: undefined
 	result_shared: {
 		channel: ShareChannelAnalyticsValue
@@ -47,6 +88,11 @@ export interface AnalyticsEventMap {
 	report_exported: {
 		format: 'pdf'
 	}
+	pdf_exported: undefined
+	backup_exported: undefined
+	backup_restore_started: undefined
+	backup_restore_completed: undefined
+	backup_restore_failed: undefined
 	/** Product banner load requested for a placement. */
 	ad_banner_load_requested: {
 		placement: AdPlacementAnalyticsValue
@@ -68,6 +114,11 @@ export interface AnalyticsEventMap {
 		placement: AdPlacementAnalyticsValue
 		format: AdFormatAnalyticsValue
 		mode: ModeAnalyticsValue
+	}
+	ad_interstitial_eligible: undefined
+	ad_interstitial_shown: undefined
+	ad_interstitial_failed: {
+		error_category: AdErrorCategoryAnalyticsValue
 	}
 	rewarded_load_requested: {
 		placement: AdPlacementAnalyticsValue

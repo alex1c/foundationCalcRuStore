@@ -36,6 +36,14 @@ export class SafeAdService implements AdService {
 		}
 	}
 
+	isInterstitialLoaded(): boolean {
+		try {
+			return this.inner.isInterstitialLoaded()
+		} catch {
+			return false
+		}
+	}
+
 	async preloadRewarded(placement: RewardedPlacementId): Promise<boolean> {
 		try {
 			return await this.inner.preloadRewarded(placement)

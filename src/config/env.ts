@@ -2,9 +2,22 @@
  * Typed access to public environment variables.
  *
  * AppMetrica API key and Yandex ad unit IDs are client-embedded identifiers
- * (not private server secrets). Still keep production values out of git via
- * local `.env` / CI injection — never commit real keys or production unit IDs.
+ * (not private server secrets). Production defaults live in `production-ids.ts`;
+ * `.env` / CI may override for staging.
  */
+import { productionIds } from '@/config/production-ids'
+
+function resolveAppMetricaKey(): string {
+	const fromEnv = process.env.EXPO_PUBLIC_APPMETRICA_API_KEY ?? ''
+	if (fromEnv.trim().length > 0) {
+		return fromEnv
+	}
+	if (!__DEV__) {
+		return productionIds.appMetricaApiKey
+	}
+	return ''
+}
+
 export const env = {
 	/**
 	 * When true, the DevAnalyticsService logs events to the console.
@@ -16,9 +29,9 @@ export const env = {
 
 	/**
 	 * AppMetrica application API key from the AppMetrica console.
-	 * Empty / placeholder → DevAnalyticsService (no native activate).
+	 * Empty / placeholder in dev → DevAnalyticsService (no native activate).
 	 */
-	appMetricaApiKey: process.env.EXPO_PUBLIC_APPMETRICA_API_KEY ?? '',
+	appMetricaApiKey: resolveAppMetricaKey(),
 
 	/**
 	 * Production Yandex banner ad unit (R-M-…).
@@ -27,6 +40,15 @@ export const env = {
 	yandexAdsBannerUnitId:
 		process.env.EXPO_PUBLIC_YANDEX_ADS_BANNER_UNIT_ID ??
 		process.env.EXPO_PUBLIC_YANDEX_BANNER_BLOCK_ID ??
+		'',
+
+	/**
+	 * Production Yandex interstitial ad unit (R-M-…).
+	 * Ignored in `__DEV__` — demo-interstitial-yandex is used instead.
+	 */
+	yandexAdsInterstitialUnitId:
+		process.env.EXPO_PUBLIC_YANDEX_ADS_INTERSTITIAL_UNIT_ID ??
+		process.env.EXPO_PUBLIC_YANDEX_INTERSTITIAL_BLOCK_ID ??
 		'',
 
 	/**

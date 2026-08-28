@@ -74,6 +74,9 @@ describe('SafeAdService', () => {
 			showInterstitial: async () => {
 				throw new Error('show failed')
 			},
+			isInterstitialLoaded: () => {
+				throw new Error('loaded failed')
+			},
 			preloadRewarded: async () => {
 				throw new Error('rewarded preload failed')
 			},
@@ -102,6 +105,7 @@ describe('SafeAdService', () => {
 		})
 		expect(safe.shouldShowBanner('result_banner')).toBe(false)
 		expect(safe.getBannerAdUnitId('result_banner')).toBeNull()
+		expect(safe.isInterstitialLoaded()).toBe(false)
 	})
 })
 
@@ -131,6 +135,9 @@ describe('banner placement policy helpers', () => {
 			async preloadInterstitial() {}
 			async showInterstitial() {
 				return { shown: false, reason: 'skipped' as const }
+			}
+			isInterstitialLoaded() {
+				return false
 			}
 			async preloadRewarded() {
 				return false
@@ -289,6 +296,7 @@ describe('Share/PDF must not invoke rewarded', () => {
 			initialize: () => base.initialize(),
 			preloadInterstitial: () => base.preloadInterstitial(),
 			showInterstitial: () => base.showInterstitial(),
+			isInterstitialLoaded: () => base.isInterstitialLoaded(),
 			preloadRewarded: (placement) => base.preloadRewarded(placement),
 			showRewarded: async (placement) => {
 				rewardedCalls += 1

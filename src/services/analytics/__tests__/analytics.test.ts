@@ -75,7 +75,14 @@ describe('product event instrumentation contract', () => {
 
 		recording.screen('calculator')
 		recording.track('calculator_opened')
-		recording.track('calculation_completed')
+		recording.track('calculation_completed', {
+			foundation_type: 'strip',
+			reserve_bucket: '10',
+			reinforcement: false,
+			has_pricing: false,
+			commercial_bar_length: '12',
+			source: 'calculator',
+		})
 		recording.track('calculation_failed', { error_category: 'validation' })
 		recording.track('explanation_opened')
 		recording.track('result_shared', { channel: 'text' })
@@ -135,7 +142,14 @@ describe('AppMetricaAnalyticsService', () => {
 
 		service.initialize()
 		service.initialize()
-		service.track('calculation_completed')
+		service.track('calculation_completed', {
+			foundation_type: 'strip',
+			reserve_bucket: '0',
+			reinforcement: false,
+			has_pricing: false,
+			commercial_bar_length: '12',
+			source: 'calculator',
+		})
 		service.screen('calculator')
 		service.setEnabled(false)
 
@@ -147,7 +161,13 @@ describe('AppMetricaAnalyticsService', () => {
 				advIdentifiersTracking: false,
 			}),
 		)
-		expect(reportEvent).toHaveBeenCalledWith('calculation_completed')
+		expect(reportEvent).toHaveBeenCalledWith(
+			'calculation_completed',
+			expect.objectContaining({
+				foundation_type: 'strip',
+				source: 'calculator',
+			}),
+		)
 		expect(reportEvent).toHaveBeenCalledWith('screen_view', {
 			screen: 'calculator',
 		})

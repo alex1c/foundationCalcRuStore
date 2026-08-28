@@ -18,7 +18,7 @@ export function initializeAppServices(): void {
 	analytics.initialize()
 	analytics.track('app_open')
 
-	// Ads initialize asynchronously — interstitial preload stays a no-op in Phase 5C.
+	// Ads initialize asynchronously — interstitial preload is best-effort.
 	void getAdService().initialize()
 	void getAdService().preloadInterstitial()
 	void getPersistenceService()

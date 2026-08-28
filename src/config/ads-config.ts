@@ -1,10 +1,12 @@
 import { env } from '@/config/env'
+import { productionIds } from '@/config/production-ids'
 
 /**
  * Official Yandex demo ad unit IDs — guaranteed test creatives, no paid traffic.
  * @see https://ads.yandex.com/helpcenter/en/dev/android/demo-blocks
  */
 export const YANDEX_DEMO_BANNER_UNIT_ID = 'demo-banner-yandex'
+export const YANDEX_DEMO_INTERSTITIAL_UNIT_ID = 'demo-interstitial-yandex'
 export const YANDEX_DEMO_REWARDED_UNIT_ID = 'demo-rewarded-yandex'
 
 /** Product placement ids — never confuse with Yandex adUnitId strings. */
@@ -54,12 +56,38 @@ export function resolveConfiguredProductionUnitId(value: string): string | null 
  * - `__DEV__` / Jest → always official demo ID (never production impressions).
  * - Production → env production ID only; empty → ads disabled (fail open).
  */
+function resolveProductionUnitId(
+	envValue: string,
+	fallback: string,
+): string | null {
+	const fromEnv = resolveConfiguredProductionUnitId(envValue)
+	if (fromEnv) {
+		return fromEnv
+	}
+	return resolveConfiguredProductionUnitId(fallback)
+}
+
 export function resolveBannerAdUnitId(): string | null {
 	if (__DEV__ || isJestRuntime()) {
 		return YANDEX_DEMO_BANNER_UNIT_ID
 	}
 
-	return resolveConfiguredProductionUnitId(env.yandexAdsBannerUnitId)
+	return resolveProductionUnitId(
+		env.yandexAdsBannerUnitId,
+		productionIds.yandexBannerUnitId,
+	)
+}
+
+/** Resolves interstitial ad unit for the current runtime. */
+export function resolveInterstitialAdUnitId(): string | null {
+	if (__DEV__ || isJestRuntime()) {
+		return YANDEX_DEMO_INTERSTITIAL_UNIT_ID
+	}
+
+	return resolveProductionUnitId(
+		env.yandexAdsInterstitialUnitId,
+		productionIds.yandexInterstitialUnitId,
+	)
 }
 
 /**
@@ -72,6 +100,11 @@ export function resolveRewardedAdUnitId(): string | null {
 	}
 
 	return resolveConfiguredProductionUnitId(env.yandexAdsRewardedUnitId)
+}
+
+/** True when interstitial may attempt to load (unit id present). */
+export function isInterstitialConfigured(): boolean {
+	return resolveInterstitialAdUnitId() !== null
 }
 
 /** True when a banner placement may attempt to load (unit id present). */
