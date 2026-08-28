@@ -58,10 +58,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 			package: 'com.calculatorplatform.foundation',
 			versionCode: 1,
 			adaptiveIcon: {
-				backgroundColor: '#F4F7F5',
+				backgroundColor: '#FFFFFF',
 				foregroundImage: './assets/android-icon-foreground.png',
 				backgroundImage: './assets/android-icon-background.png',
-				monochromeImage: './assets/android-icon-monochrome.png',
 			},
 			predictiveBackGestureEnabled: false,
 			/*
@@ -72,6 +71,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 				? {
 						blockedPermissions: [
 							'android.permission.SYSTEM_ALERT_WINDOW',
+							'android.permission.READ_EXTERNAL_STORAGE',
+							'android.permission.WRITE_EXTERNAL_STORAGE',
 						],
 					}
 				: {}),
