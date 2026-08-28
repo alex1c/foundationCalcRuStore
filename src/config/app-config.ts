@@ -24,11 +24,12 @@ export const appConfig = {
 
 	/** Human display name — must match app.config.ts `name`. */
 	displayName: 'Калькулятор фундамента',
-	/** Public HTTPS privacy policy URL — enable before RuStore submission. */
-	privacyPolicyUrl: '',
+	/** Public HTTPS privacy policy (GitHub Pages). */
+	privacyPolicyUrl:
+		'https://alex1c.github.io/foundationCalcRuStore/privacy.html',
 
-	/** Support contact — fill before release (see docs/RELEASE_PREP.md). */
-	supportEmail: '',
+	/** RuStore / in-app support contact. */
+	supportEmail: 'alex1c-spb@yandex.ru',
 } as const
 
 export type SupportedLocale = (typeof appConfig.supportedLocales)[number]

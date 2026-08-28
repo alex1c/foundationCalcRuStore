@@ -14,16 +14,16 @@ Suggested local (outside repo) layout:
 
 | Item | Example |
 |------|---------|
-| Keystore file | `%USERPROFILE%\secure\calculator-platform\<product>-release.jks` |
-| Alias | `<product>` |
-| Package | your `applicationId` (not `com.calculatorplatform.template`) |
+| Keystore file | `%USERPROFILE%\secure\calculator-platform\foundation-release.jks` |
+| Alias | `foundation` |
+| Package | `com.calculatorplatform.foundation` |
 
 Generate:
 
 ```powershell
 keytool -genkeypair -v -storetype PKCS12 `
-  -keystore "$env:USERPROFILE\secure\calculator-platform\<product>-release.jks" `
-  -alias <product> `
+  -keystore "$env:USERPROFILE\secure\calculator-platform\foundation-release.jks" `
+  -alias foundation `
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 

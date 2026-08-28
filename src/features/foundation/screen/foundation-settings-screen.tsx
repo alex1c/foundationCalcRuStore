@@ -401,6 +401,9 @@ export function FoundationSettingsScreen() {
 				<Text style={styles.aboutLine}>
 					{strings.settings.versionLabel}: {appVersion}
 				</Text>
+				<Text style={styles.aboutLine}>
+					{strings.settings.support}: {appConfig.supportEmail}
+				</Text>
 				<Text style={styles.aboutDisclaimer}>{strings.settings.disclaimer}</Text>
 				<SecondaryButton
 					label={strings.settings.privacyPolicy}

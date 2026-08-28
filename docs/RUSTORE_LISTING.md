@@ -1,28 +1,84 @@
-# RuStore listing checklist
+# RuStore listing — Калькулятор фундамента
 
-Fill remaining store fields before upload. Do not leave Wallpaper/Tile copy.
+## Console fields
 
 | Field | Value |
 |-------|-------|
 | Display name | Калькулятор фундамента |
 | Package | `com.calculatorplatform.foundation` |
-| Short description | REPLACE_ME (later phase) |
-| Full description | REPLACE_ME (later phase) |
-| Category | Tools / Calculators (as applicable) |
-| Age rating | REPLACE_ME |
-| Privacy URL | REPLACE_ME (HTTPS) |
-| Support email / URL | REPLACE_ME |
-| Store icon (512) | separate from adaptive/splash |
-| Screenshots | phone; tablet if claimed |
+| Version | 1.0.0 (versionCode 1) |
+| Category | Инструменты / Калькуляторы |
+| Age rating | 0+ (ориентировочно; уточните в консоли RuStore) |
+| Privacy URL | https://alex1c.github.io/foundationCalcRuStore/privacy.html |
+| Support email | alex1c-spb@yandex.ru |
+| Developer | ForestMusic |
+| Store icon (512) | `release-artifacts/rustore/icon-512.png` |
 
-## Screenshot checklist
+## Short description (до ~80 символов)
 
-1. Main calculator form
-2. Result with hero value
-3. Explanation expanded
-4. Optional visualization (if product has one)
-5. Share sheet (optional)
+Расчёт бетона, арматуры и стоимости ленточного, плитного и столбчатого фундамента.
 
-## Keyword ideas
+## Full description
 
-Replace with product-specific Russian queries. Do not copy wallpaper/tile keywords.
+**Калькулятор фундамента** — нишевый калькулятор материалов от ForestMusic для частного и малоэтажного строительства.
+
+**Типы фундамента**
+
+- **Ленточный** — по общей длине ленты или по внешнему контуру дома
+- **Плитный** — монолитная фундаментная плита
+- **Столбчатый** — прямоугольные и круглые столбы
+
+**Что рассчитывается**
+
+- объём бетона с учётом **запаса** (0–15% или свой процент);
+- **арматура** по диаметрам (при включённом армировании);
+- **эквивалент стандартных прутков** (6 м, 11,7 м, 12 м или своя длина) — оценка к покупке, не оптимизация раскроя;
+- **опалубка** (площадь);
+- **стоимость материалов** при указании цен.
+
+**Сохранение и обмен**
+
+- сохранение расчётов на устройстве (SQLite);
+- история расчётов;
+- отправка результата текстом или **PDF**;
+- **резервная копия** и восстановление по запросу пользователя.
+
+**Важно**
+
+Расчёт является **ориентировочным** и **не заменяет проектирование фундамента** специалистом. Приложение не подтверждает несущую способность конструкции.
+
+**Реклама и аналитика**
+
+В приложении используются Yandex Mobile Ads (баннер) и Yandex AppMetrica (агрегированная аналитика). Подробности — в политике конфиденциальности.
+
+## Release notes (1.0.0)
+
+Первая версия приложения:
+
+- расчёт ленточного, плитного и столбчатого фундамента;
+- бетон, арматура и опалубка;
+- запас и стоимость материалов;
+- сохранение расчётов;
+- PDF, отправка и резервное копирование.
+
+## Store privacy disclosures (checklist)
+
+Факты для заполнения анкеты RuStore:
+
+- [ ] Сбор аналитики: **да** (Yandex AppMetrica, категориальные события)
+- [ ] Реклама: **да** (Yandex Mobile Ads)
+- [ ] Рекламный идентификатор в AppMetrica: **отключён** в конфигурации приложения (`advIdentifiersTracking: false`)
+- [ ] Рекламный SDK может использовать технические/рекламные идентификаторы по политике Яндекса
+- [ ] Локальное хранение расчётов: **да** (SQLite на устройстве)
+- [ ] Облачная синхронизация проектов: **нет**
+- [ ] Аккаунт пользователя: **нет**
+- [ ] Резервная копия: только по действию пользователя, через системный «Поделиться»
+- [ ] Сетевой доступ: для аналитики и рекламы
+
+## Screenshots
+
+См. `release-artifacts/rustore/screenshots/` — подготовленный набор для загрузки.
+
+## Yandex Advertising Network (post-publication)
+
+После публикации в RuStore добавьте **публичную ссылку на приложение** в заявку Yandex Advertising Network (пока статус «тест»).
