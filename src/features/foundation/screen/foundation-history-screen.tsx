@@ -22,6 +22,7 @@ import {
 	type SavedCalculation,
 } from '@/features/foundation/persistence'
 import { t } from '@/i18n'
+import { ResultBanner } from '@/services/ads/result-banner'
 import { getAnalyticsService } from '@/services/analytics'
 import { mapFoundationType } from '@/features/foundation/analytics/foundation-analytics-params'
 import { NamePromptModal } from '@/ui/overlays/name-prompt-modal'
@@ -161,6 +162,7 @@ export function FoundationHistoryScreen() {
 
 			<FlatList
 				data={items}
+				style={styles.list}
 				keyExtractor={(item) => item.id}
 				contentContainerStyle={
 					items.length === 0 ? styles.emptyContainer : undefined
@@ -195,6 +197,12 @@ export function FoundationHistoryScreen() {
 					</Pressable>
 				)}
 			/>
+			<ResultBanner
+				mode="calculator"
+				placement="footer_banner"
+				resultKey="history"
+				visible
+			/>
 
 			<NamePromptModal
 				visible={renameTarget !== null}
@@ -225,6 +233,9 @@ export function FoundationHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
+	list: {
+		flex: 1,
+	},
 	back: {
 		alignSelf: 'flex-start',
 		justifyContent: 'center',

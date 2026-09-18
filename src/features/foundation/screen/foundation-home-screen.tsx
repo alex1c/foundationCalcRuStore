@@ -9,6 +9,7 @@ import {
 	setLastFoundationType,
 } from '@/features/foundation/session'
 import { t } from '@/i18n'
+import { ResultBanner } from '@/services/ads/result-banner'
 import { getAnalyticsService } from '@/services/analytics'
 import { colors, radii, spacing, typography } from '@/theme'
 
@@ -116,6 +117,12 @@ export function FoundationHomeScreen() {
 				glyph="▮"
 				highlighted={lastType === 'column'}
 				onPress={() => openType('column')}
+			/>
+			<ResultBanner
+				mode="calculator"
+				placement="footer_banner"
+				resultKey="home"
+				visible
 			/>
 		</ScreenContainer>
 	)

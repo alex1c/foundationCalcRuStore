@@ -6,7 +6,7 @@
 |-------|-------|
 | Display name | Калькулятор фундамента |
 | Package | `com.calculatorplatform.foundation` |
-| Version | 1.0.0 (versionCode 1) |
+| Version | 1.0.1 (versionCode 2) |
 | Category | Инструменты / Калькуляторы |
 | Age rating | 0+ (ориентировочно; уточните в консоли RuStore) |
 | Privacy URL | https://alex1c.github.io/foundationCalcRuStore/privacy.html |
@@ -50,6 +50,12 @@
 **Реклама и аналитика**
 
 В приложении используются Yandex Mobile Ads (баннер) и Yandex AppMetrica (агрегированная аналитика). Подробности — в политике конфиденциальности.
+
+## Release notes (1.0.1)
+
+- Небольшие рекламные баннеры добавлены на главную, экраны расчёта и в историю.
+- В PDF добавлена активная ссылка на приложение в RuStore.
+- Пояснения расчёта полностью переведены на русский язык; числа округлены для удобного чтения.
 
 ## Release notes (1.0.0)
 

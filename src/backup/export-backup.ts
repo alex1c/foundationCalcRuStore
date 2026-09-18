@@ -13,7 +13,7 @@ import {
 import { backupPreviewCounts, serializeBackup } from './serialize'
 
 /** App version stamped into backups (matches Expo config). */
-const APP_VERSION = '1.0.0'
+const APP_VERSION = '1.0.1'
 
 /**
  * Reads calculations + settings from the local DB into a FoundationBackupV1.

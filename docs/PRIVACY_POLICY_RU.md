@@ -4,7 +4,7 @@
 **Пакет Android:** `com.calculatorplatform.foundation`  
 **Оператор:** ForestMusic
 
-Разместите публичный HTML по HTTPS до модерации RuStore. Контакты поддержки заполняются перед релизом.
+Публичная версия: https://alex1c.github.io/foundationCalcRuStore/privacy.html
 
 ## Кратко
 
@@ -26,7 +26,5 @@
 
 ## Контакты
 
-- Поддержка: REPLACE_ME
-- Репозиторий Issues: REPLACE_ME (не для персональных данных)
-
-Полный шаблон адаптируйте из зрелой политики Wallpaper, убрав product-specific формулировки.
+- Поддержка: alex1c-spb@yandex.ru
+- Репозиторий Issues: https://github.com/alex1c/foundationCalcRuStore/issues (не для персональных данных)

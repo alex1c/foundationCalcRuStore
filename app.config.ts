@@ -42,7 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 		...config,
 		name: 'Калькулятор фундамента',
 		slug: 'foundation-calculator',
-		version: '1.0.0',
+		version: '1.0.1',
 		orientation: 'portrait',
 		icon: './assets/icon.png',
 		userInterfaceStyle: 'light',
@@ -56,7 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 		},
 		android: {
 			package: 'com.calculatorplatform.foundation',
-			versionCode: 1,
+			versionCode: 2,
 			adaptiveIcon: {
 				backgroundColor: '#FFFFFF',
 				foregroundImage: './assets/android-icon-foreground.png',

@@ -20,6 +20,9 @@ export function formatExportTextReport(report: ExportReport): string {
 	if (report.footerNote) {
 		blocks.push(report.footerNote)
 	}
+	if (report.footerLink) {
+		blocks.push(`${report.footerLink.label}: ${report.footerLink.url}`)
+	}
 
 	return `${blocks.join('\n').trim()}\n`
 }

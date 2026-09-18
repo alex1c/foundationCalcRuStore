@@ -106,6 +106,28 @@ describe('foundation UX integration', () => {
 		).toBe(true)
 	})
 
+	it('localizes and rounds every explanation step for all foundation types', () => {
+		for (const type of ['strip', 'slab', 'column'] as const) {
+			const parsed = parseFoundationForm(createDefaultForm(type))
+			expect(parsed.ok).toBe(true)
+			if (!parsed.ok) {
+				continue
+			}
+
+			const outcome = calculateFoundation(parsed.input)
+			expect(outcome.ok).toBe(true)
+			if (!outcome.ok) {
+				continue
+			}
+
+			const explanation = presentFoundationResult(outcome.result)
+				.explanationSteps.map((step) => `${step.title}: ${step.body}`)
+				.join('\n')
+			expect(explanation).not.toMatch(/[A-Za-z]{3,}/)
+			expect(explanation).not.toMatch(/[.,]\d{6,}/)
+		}
+	})
+
 	it('reset defaults restore a valid strip calculation', () => {
 		const dirty = createDefaultForm('strip')
 		dirty.totalLengthM = '99'

@@ -744,16 +744,13 @@ function FoundationCalculatorBody({
 					/>
 				) : null}
 
-				{presented ? (
-					<ResultBanner
-						mode="calculator"
-						placement="result_banner"
-						resultKey={presented.resultKey}
-						visible
-					/>
-				) : null}
-
 				<Text style={styles.disclaimer}>{strings.calculator.disclaimer}</Text>
+				<ResultBanner
+					mode="calculator"
+					placement="footer_banner"
+					resultKey={presented?.resultKey ?? `calculator-${foundationType}`}
+					visible
+				/>
 			</ScreenContainer>
 
 			<NamePromptModal

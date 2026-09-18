@@ -4,7 +4,7 @@
 **Android package:** `com.calculatorplatform.foundation`  
 **Operator:** ForestMusic
 
-Host a public HTTPS HTML version before RuStore review. Support contacts are filled before release.
+Public version: https://alex1c.github.io/foundationCalcRuStore/privacy.html
 
 ## Summary
 
@@ -26,5 +26,5 @@ We do **not** claim that “no data is collected.”
 
 ## Contact
 
-- Support: REPLACE_ME
-- Repository issues: REPLACE_ME (do not send personal data)
+- Support: alex1c-spb@yandex.ru
+- Repository issues: https://github.com/alex1c/foundationCalcRuStore/issues (do not send personal data)

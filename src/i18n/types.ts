@@ -175,6 +175,8 @@ export interface TranslationTree {
 			sectionBody: string
 			stripOuterTitle: string
 			stripOuterBody: string
+			stripWidthTitle: string
+			stripWidthBody: string
 			stripCentrelineTitle: string
 			stripCentrelineBody: string
 			baseVolumeTitle: string
@@ -184,11 +186,40 @@ export interface TranslationTree {
 			thicknessTitle: string
 			thicknessBody: string
 			columnShapeTitle: string
+			columnRectBody: string
+			columnCircleBody: string
+			columnOneTitle: string
+			columnOneBody: string
 			columnQuantityTitle: string
+			formworkTitle: string
+			formworkStripBody: string
+			formworkOuterTitle: string
+			formworkOuterBody: string
+			formworkInnerTitle: string
+			formworkInnerBody: string
+			formworkSlabBody: string
+			formworkColumnBody: string
+			rebarLongTitle: string
+			rebarStripLongBody: string
+			rebarTiesTitle: string
+			rebarStripTiesBody: string
+			rebarMassTitle: string
+			rebarMassBody: string
+			rebarSlabUsableTitle: string
+			rebarSlabUsableBody: string
+			rebarSlabCountsTitle: string
+			rebarSlabCountsBody: string
+			rebarSlabLayersTitle: string
+			rebarSlabLayersBody: string
+			rebarColumnLongBody: string
+			rebarColumnTiesBody: string
+			rebarColumnTiesUnavailable: string
 			reserveTitle: string
 			reserveBody: string
 			finalTitle: string
 			finalBody: string
+			genericTitle: string
+			genericBody: string
 		}
 		explanation: {
 			toggleLabel: string
@@ -210,6 +241,7 @@ export interface TranslationTree {
 			cancel: string
 			reportTitle: string
 			footer: string
+			appLinkLabel: string
 			sections: {
 				inputs: string
 				result: string

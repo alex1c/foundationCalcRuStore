@@ -16,6 +16,9 @@ import type { ExportReport } from '@/export'
 import { formatNumber, t } from '@/i18n'
 import type { PresentedResult } from '@/presentation/presented-result'
 
+const RUSTORE_APP_URL =
+	'https://www.rustore.ru/catalog/app/com.calculatorplatform.foundation'
+
 export interface BuildFoundationExportReportInput {
 	result: FoundationCalculationResult
 	presented: PresentedResult
@@ -223,5 +226,9 @@ export function buildFoundationExportReport(
 		title: share.reportTitle,
 		sections,
 		footerNote: share.footer,
+		footerLink: {
+			label: share.appLinkLabel,
+			url: RUSTORE_APP_URL,
+		},
 	}
 }

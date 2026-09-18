@@ -47,9 +47,21 @@ export function formatExportPdfHtml(report: ExportReport): string {
 <body>
   <h1>${escapeHtml(report.title)}</h1>
   ${sectionsHtml}
-  ${report.footerNote ? `<p class="footer">${escapeHtml(report.footerNote)}</p>` : ''}
+  ${renderFooter(report)}
 </body>
 </html>`
+}
+
+function renderFooter(report: ExportReport): string {
+	if (!report.footerNote && !report.footerLink) {
+		return ''
+	}
+
+	const note = report.footerNote ? escapeHtml(report.footerNote) : ''
+	const link = report.footerLink
+		? `<br /><a href="${escapeHtml(report.footerLink.url)}">${escapeHtml(report.footerLink.label)}</a>`
+		: ''
+	return `<p class="footer">${note}${link}</p>`
 }
 
 function renderSection(section: ExportReportSection): string {

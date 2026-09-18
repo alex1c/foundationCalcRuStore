@@ -8,8 +8,8 @@ Phase 6 release-candidate checklist. **Do not store passwords or keystore secret
 |-------|-------|
 | App name | Калькулятор фундамента |
 | Android package | `com.calculatorplatform.foundation` |
-| versionName | `1.0.0` |
-| versionCode | `1` |
+| versionName | `1.0.1` |
+| versionCode | `2` |
 | Foundation stamp | `1.0.0` |
 
 ## AppMetrica

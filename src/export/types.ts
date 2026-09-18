@@ -12,4 +12,8 @@ export interface ExportReport {
 	title: string
 	sections: ExportReportSection[]
 	footerNote?: string
+	footerLink?: {
+		label: string
+		url: string
+	}
 }

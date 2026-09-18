@@ -56,6 +56,15 @@ let failed = false
 
 for (const file of releaseCheck ? releaseTargets : targets) {
 	const text = read(file)
+	// The product config intentionally exports the deny-list itself. Do not
+	// mistake those guard constants for unresolved product configuration.
+	const releaseText =
+		file === 'src/config/app-config.ts'
+			? text.replace(
+					/export const TEMPLATE_IDENTITY_PLACEHOLDERS = \[[\s\S]*?\] as const/,
+					'',
+				)
+			: text
 	for (const needle of forbiddenAlways) {
 		if (text.includes(needle)) {
 			console.error(`[identity] ${file} still contains source-app id: ${needle}`)
@@ -64,7 +73,7 @@ for (const file of releaseCheck ? releaseTargets : targets) {
 	}
 	if (releaseCheck) {
 		for (const needle of forbiddenOnRelease) {
-			if (text.includes(needle)) {
+			if (releaseText.includes(needle)) {
 				console.error(
 					`[identity] release check: ${file} still contains template placeholder: ${needle}`,
 				)

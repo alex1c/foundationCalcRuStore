@@ -476,6 +476,13 @@ function presentTraceStep(step: TraceStep): PresentedExplanationStep {
 					w: formatMmAsMeters(Number(values.outerWidthMm)),
 				}),
 			}
+		case 'strip-width':
+			return {
+				title: trace.stripWidthTitle,
+				body: interpolate(trace.stripWidthBody, {
+					w: formatMmAsMeters(Number(values.stripWidthMm)),
+				}),
+			}
 		case 'strip-centreline':
 			return {
 				title: trace.stripCentrelineTitle,
@@ -510,14 +517,162 @@ function presentTraceStep(step: TraceStep): PresentedExplanationStep {
 				}),
 			}
 		case 'column-shape':
+			if (typeof values.diameterMm === 'number') {
+				return {
+					title: trace.columnShapeTitle,
+					body: interpolate(trace.columnCircleBody, {
+						d: formatMmAsMeters(values.diameterMm),
+						h: formatMmAsMeters(Number(values.heightMm)),
+					}),
+				}
+			}
 			return {
 				title: trace.columnShapeTitle,
-				body: step.detail,
+				body: interpolate(trace.columnRectBody, {
+					l: formatMmAsMeters(Number(values.lengthMm)),
+					w: formatMmAsMeters(Number(values.widthMm)),
+					h: formatMmAsMeters(Number(values.heightMm)),
+				}),
+			}
+		case 'column-one':
+			return {
+				title: trace.columnOneTitle,
+				body: interpolate(trace.columnOneBody, {
+					v: formatVolume(Number(values.oneMm3) / 1_000_000_000),
+				}),
 			}
 		case 'column-quantity':
 			return {
 				title: trace.columnQuantityTitle,
 				body: String(values.quantity ?? step.detail),
+			}
+		case 'formwork-strip':
+			return {
+				title: trace.formworkTitle,
+				body: interpolate(trace.formworkStripBody, {
+					area: formatArea(Number(values.areaMm2) / 1_000_000),
+				}),
+			}
+		case 'formwork-strip-outer':
+			return {
+				title: trace.formworkOuterTitle,
+				body: interpolate(trace.formworkOuterBody, {
+					value: formatMmAsMeters(Number(values.outerPerimeterMm)),
+				}),
+			}
+		case 'formwork-strip-inner':
+			return {
+				title: trace.formworkInnerTitle,
+				body: interpolate(trace.formworkInnerBody, {
+					value: formatMmAsMeters(Number(values.innerPerimeterMm)),
+				}),
+			}
+		case 'formwork-slab':
+			return {
+				title: trace.formworkTitle,
+				body: interpolate(trace.formworkSlabBody, {
+					area: formatArea(Number(values.areaMm2) / 1_000_000),
+				}),
+			}
+		case 'formwork-column':
+			return {
+				title: trace.formworkTitle,
+				body: interpolate(trace.formworkColumnBody, {
+					area: formatArea(Number(values.areaMm2) / 1_000_000),
+				}),
+			}
+		case 'rebar-strip-long':
+			return {
+				title: trace.rebarLongTitle,
+				body: interpolate(trace.rebarStripLongBody, {
+					count: formatNumber(Number(values.longitudinalBarCount), {
+						maximumFractionDigits: 0,
+					}),
+					length: formatMmAsMeters(Number(values.pathLengthMm)),
+				}),
+			}
+		case 'rebar-strip-stirrups':
+			return {
+				title: trace.rebarTiesTitle,
+				body: interpolate(trace.rebarStripTiesBody, {
+					count: formatNumber(Number(values.stirrupCount), {
+						maximumFractionDigits: 0,
+					}),
+					perimeter: formatMmAsMeters(Number(values.stirrupPerimeterMm)),
+				}),
+			}
+		case 'rebar-strip-mass':
+		case 'rebar-column-mass':
+			return {
+				title: trace.rebarMassTitle,
+				body: interpolate(trace.rebarMassBody, {
+					mass: formatMass(Number(values.totalMassKg)),
+				}),
+			}
+		case 'rebar-slab-usable':
+			return {
+				title: trace.rebarSlabUsableTitle,
+				body: interpolate(trace.rebarSlabUsableBody, {
+					l: formatMmAsMeters(Number(values.usableLengthMm)),
+					w: formatMmAsMeters(Number(values.usableWidthMm)),
+				}),
+			}
+		case 'rebar-slab-counts':
+			return {
+				title: trace.rebarSlabCountsTitle,
+				body: interpolate(trace.rebarSlabCountsBody, {
+					alongLength: formatNumber(Number(values.barsAlongLength), {
+						maximumFractionDigits: 0,
+					}),
+					alongWidth: formatNumber(Number(values.barsAlongWidth), {
+						maximumFractionDigits: 0,
+					}),
+				}),
+			}
+		case 'rebar-slab-layers':
+			return {
+				title: trace.rebarSlabLayersTitle,
+				body: interpolate(trace.rebarSlabLayersBody, {
+					layers: formatNumber(Number(values.layers), {
+						maximumFractionDigits: 0,
+					}),
+				}),
+			}
+		case 'rebar-slab-mass':
+			return {
+				title: trace.rebarMassTitle,
+				body: interpolate(trace.rebarMassBody, {
+					mass: formatMass(Number(values.massKg)),
+				}),
+			}
+		case 'rebar-column-long':
+			return {
+				title: trace.rebarLongTitle,
+				body: interpolate(trace.rebarColumnLongBody, {
+					bars: formatNumber(Number(values.longitudinalBarsPerColumn), {
+						maximumFractionDigits: 0,
+					}),
+					height: formatMmAsMeters(Number(values.heightMm)),
+					quantity: formatNumber(Number(values.quantity), {
+						maximumFractionDigits: 0,
+					}),
+				}),
+			}
+		case 'rebar-column-ties':
+			if (values.circularTiesImplemented === false) {
+				return {
+					title: trace.rebarTiesTitle,
+					body: trace.rebarColumnTiesUnavailable,
+				}
+			}
+			return {
+				title: trace.rebarTiesTitle,
+				body: interpolate(trace.rebarColumnTiesBody, {
+					count: formatNumber(Number(values.tieCountPerColumn), {
+						maximumFractionDigits: 0,
+					}),
+					perimeter: formatMmAsMeters(Number(values.tiePerimeterMm)),
+				}),
 			}
 		case 'reserve':
 			return {
@@ -541,7 +696,7 @@ function presentTraceStep(step: TraceStep): PresentedExplanationStep {
 				}),
 			}
 		default:
-			return { title: step.title, body: step.detail }
+			return { title: trace.genericTitle, body: trace.genericBody }
 	}
 }
 

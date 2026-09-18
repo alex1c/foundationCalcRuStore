@@ -182,5 +182,11 @@ describe('stale result export safety', () => {
 		expect(allText).toContain(t().calculator.result.purchaseDisclaimer)
 		expect(allText).not.toMatch(/calc-[a-z0-9-]+/i)
 		expect(allText).not.toContain('foundationType')
+		expect(report.footerLink).toEqual({
+			label: t().calculator.share.appLinkLabel,
+			url: 'https://www.rustore.ru/catalog/app/com.calculatorplatform.foundation',
+		})
+		expect(allText).not.toContain('Longitudinal reinforcement')
+		expect(allText).not.toContain('Reinforcement mass')
 	})
 })
